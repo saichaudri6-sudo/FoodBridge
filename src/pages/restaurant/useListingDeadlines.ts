@@ -7,7 +7,7 @@ export function useListingDeadlines(items: FoodListing[]) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const update = () => setNow(Date.now())
-    const next = items.filter(item => item.status === 'available')
+    const next = items.filter(item => (item.status === 'available' || item.status === 'claimed'))
       .map(deadline).filter(time => time > now)
       .reduce((earliest, time) => Math.min(earliest, time), Infinity)
     const timer = Number.isFinite(next)
@@ -19,7 +19,7 @@ export function useListingDeadlines(items: FoodListing[]) {
       window.removeEventListener('focus', update)
     }
   }, [items, now])
-  return items.map(item => item.status === 'available' && !(deadline(item) > now)
+  return items.map(item => (item.status === 'available' || item.status === 'claimed') && !(deadline(item) > now)
     ? { ...item, status: 'expired' as const }
     : item)
 }

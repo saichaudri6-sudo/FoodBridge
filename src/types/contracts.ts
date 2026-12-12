@@ -36,3 +36,8 @@ export interface UserProfile {
   serviceArea: number | null
   verified: boolean
 }
+
+export type DiscoveryListing = Omit<FoodListing, 'pickupAddress' | 'latitude' | 'longitude'> & {
+  approximateLatitude: number
+  approximateLongitude: number
+}

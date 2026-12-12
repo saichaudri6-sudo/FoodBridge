@@ -1,4 +1,4 @@
-﻿import type { FoodListing, UserProfile } from '../types/contracts'
+﻿import type { DiscoveryListing, FoodListing, UserProfile } from '../types/contracts'
 
 export type Registration = Omit<UserProfile, 'uid' | 'verified'>
 export type ListingInput = Omit<FoodListing,
@@ -14,8 +14,9 @@ export interface AuthService {
 }
 
 export interface ListingService {
+  watchChanges?(refresh: () => void, onError: () => void): () => void
   createFoodListing(input: ListingInput): Promise<FoodListing>
-  getAvailableListings(): Promise<FoodListing[]>
+  getAvailableListings(): Promise<DiscoveryListing[]>
   getRestaurantListings(): Promise<FoodListing[]>
   getClaimedListings(): Promise<FoodListing[]>
   updateFoodListing(id: string, patch: Partial<ListingInput>): Promise<FoodListing>
