@@ -10,6 +10,24 @@ const PhoneField = lazy(() => import('./PhoneField'))
 
 type Role = UserProfile['role']
 
+// Display only known public messages. Never echo raw SDK errors or account identifiers.
+function accountError(failure: unknown, fallback: string) {
+  if (!(failure instanceof Error)) return fallback
+  switch (failure.message) {
+    case 'Permission denied while accessing your user profile.':
+      return 'Profile access was denied. Ask the FoodBridge team to check database permissions.'
+    case 'Network error while contacting authentication service.':
+      return 'Unable to reach sign-in services. Check your connection and try again.'
+    case 'Invalid email or password.':
+    case 'Too many attempts. Please wait a moment and try again.':
+    case 'Password is too weak. Choose a stronger password.':
+    case 'Database service is temporarily unavailable. Please try again.':
+      return failure.message
+    default:
+      return fallback
+  }
+}
+
 function AccountForm({ role }: { role?: Role }) {
   const { service } = useSession()
   const [address, setAddress] = useState('')
@@ -52,9 +70,10 @@ function AccountForm({ role }: { role?: Role }) {
         await service.loginUser(email, password)
       }
       // Only the observed session and matching profile can authorize a redirect.
-    } catch {
+    } catch (failure) {
       setPending(false)
-      setError(role ? 'Registration failed. Check your details and try again.' : 'Unable to sign in. Check your email and password and try again.')
+      const fallback = role ? 'Registration failed. Check your details and try again.' : 'Unable to sign in. Check your email and password and try again.'
+      setError(accountError(failure, fallback))
     }
   }
 
