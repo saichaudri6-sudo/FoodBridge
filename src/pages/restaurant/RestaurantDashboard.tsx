@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, PackageCheck, Plus, AlertCircle } from 'lucide-react'
-import type { FoodListing } from '../../types/contracts'
 import { Button, SectionLabel, StatusBadge } from '../../components/ui'
-import { useListingDeadlines } from './useListingDeadlines'
-import { useRestaurant } from './adapter'
+import { useRestaurantListings } from './useRestaurantListings'
+import { ListingLoadError } from './ListingLoadError'
 
 function formatTimeRange(startIso: string, endIso: string) {
   const fmt = new Intl.DateTimeFormat('en-IN', {
@@ -17,48 +16,10 @@ function formatTimeRange(startIso: string, endIso: string) {
 }
 
 export function RestaurantDashboard() {
-  const { service, profile } = useRestaurant()
-  const [snapshot, setListings] = useState<FoodListing[]>([])
-  const listings = useListingDeadlines(snapshot)
-  const [loading, setLoading] = useState(true)
+  const { service, profile, listings, setListings, load, warning } = useRestaurantListings()
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    let sequence = 0
-    function refresh() {
-      const request = ++sequence
-      void service.getRestaurantListings()
-        .then(items => {
-          if (cancelled || request !== sequence) return
-          setListings(items.filter(item => item.restaurantId === profile.uid))
-          setError(null)
-        })
-        .catch((err: unknown) => {
-          if (cancelled || request !== sequence) return
-          setError(err instanceof Error ? err.message : 'Failed to load dashboard data.')
-        })
-        .finally(() => {
-          if (!cancelled && request === sequence) setLoading(false)
-        })
-    }
-    refresh()
-    let poll: number | undefined
-    const stop = service.watchChanges?.(refresh, () => {
-      if (cancelled || poll !== undefined) return
-      setError('Live updates interrupted. Retrying every 30 seconds.')
-      poll = window.setInterval(() => { if (!document.hidden) refresh() }, 30000)
-    })
-    window.addEventListener('focus', refresh)
-    return () => {
-      stop?.()
-      window.clearInterval(poll)
-      window.removeEventListener('focus', refresh)
-      cancelled = true
-    }
-  }, [service, profile.uid])
 
   async function handleConfirmPickup(id: string) {
     setBusyId(id)
@@ -75,10 +36,32 @@ export function RestaurantDashboard() {
     }
   }
 
-  if (loading) {
+  if (load.status === 'loading') {
     return (
       <div role="status" className="border border-line bg-surface p-8 text-sm text-herb">
         Loading restaurant dashboard...
+      </div>
+    )
+  }
+
+  const header = (
+    <header className="rest-heading">
+      <div>
+        {profile?.verified && <SectionLabel>Verified donor</SectionLabel>}
+        <h1>{profile?.name ?? 'Restaurant'}</h1>
+        <p>{profile?.address}</p>
+      </div>
+      <Link className="action primary" to="/restaurant/create">
+        <Plus size={20} aria-hidden /> Create donation
+      </Link>
+    </header>
+  )
+
+  if (load.status === 'failed') {
+    return (
+      <div className="space-y-stack">
+        {header}
+        <ListingLoadError {...load} />
       </div>
     )
   }
@@ -98,10 +81,10 @@ export function RestaurantDashboard() {
 
   return (
     <div className="space-y-stack">
-      {error && (
+      {(error || warning) && (
         <div role="alert" className="flex items-center gap-2 border border-red-700 bg-red-50 p-4 text-sm text-red-900">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error || warning}</span>
         </div>
       )}
 
@@ -112,16 +95,7 @@ export function RestaurantDashboard() {
         </div>
       )}
 
-      <header className="rest-heading">
-        <div>
-          {profile?.verified && <SectionLabel>Verified donor</SectionLabel>}
-          <h1>{profile?.name ?? 'Restaurant'}</h1>
-          <p>{profile?.address}</p>
-        </div>
-        <Link className="action primary" to="/restaurant/create">
-          <Plus size={20} aria-hidden /> Create donation
-        </Link>
-      </header>
+      {header}
 
       <section className="impact-band" aria-labelledby="impact-heading">
         <h2 className="meta" id="impact-heading">Impact / Confirmed pickups</h2>

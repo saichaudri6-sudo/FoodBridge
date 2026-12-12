@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, AlertCircle, CheckCircle2, Edit3, PackageCheck, XCircle } from 'lucide-react'
 import type { FoodListing } from '../../types/contracts'
 import { Button, Input, SectionLabel, Select, StatusBadge, Textarea } from '../../components/ui'
-import { useListingDeadlines } from './useListingDeadlines'
-import { useRestaurant } from './adapter'
+import { useRestaurantListings } from './useRestaurantListings'
+import { ListingLoadError } from './ListingLoadError'
 import { validateListing } from '../../utils/listingValidation'
 
 const STATUS_FILTERS: Array<'all' | FoodListing['status']> = [
@@ -23,11 +23,8 @@ function toLocalInputValue(iso: string) {
 }
 
 export function DonationsHistoryPage() {
-  const { service, profile } = useRestaurant()
-  const [snapshot, setListings] = useState<FoodListing[]>([])
-  const listings = useListingDeadlines(snapshot)
+  const { service, listings, setListings, load, warning } = useRestaurantListings()
   const [filter, setFilter] = useState<'all' | FoodListing['status']>('all')
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -40,41 +37,6 @@ export function DonationsHistoryPage() {
   const [editQuantityUnit, setEditQuantityUnit] = useState<'servings' | 'kg' | 'packets'>('servings')
   const [editPickupEnd, setEditPickupEnd] = useState('')
   const [editBestBefore, setEditBestBefore] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    let sequence = 0
-    function refresh() {
-      const request = ++sequence
-      void service.getRestaurantListings()
-        .then((items) => {
-          if (cancelled || request !== sequence) return
-          setListings(items.filter(item => item.restaurantId === profile.uid))
-          setError(null)
-        })
-        .catch((err: unknown) => {
-          if (cancelled || request !== sequence) return
-          setError(err instanceof Error ? err.message : 'Could not load donation history.')
-        })
-        .finally(() => {
-          if (!cancelled && request === sequence) setLoading(false)
-        })
-    }
-    refresh()
-    let poll: number | undefined
-    const stop = service.watchChanges?.(refresh, () => {
-      if (cancelled || poll !== undefined) return
-      setError('Live updates interrupted. Retrying every 30 seconds.')
-      poll = window.setInterval(() => { if (!document.hidden) refresh() }, 30000)
-    })
-    window.addEventListener('focus', refresh)
-    return () => {
-      stop?.()
-      window.clearInterval(poll)
-      window.removeEventListener('focus', refresh)
-      cancelled = true
-    }
-  }, [service, profile.uid])
 
   function startEditing(item: FoodListing) {
     setEditingId(item.id)
@@ -186,10 +148,10 @@ export function DonationsHistoryPage() {
         </div>
       </div>
 
-      {error && (
+      {(error || warning) && (
         <div role="alert" className="flex items-center gap-2 border border-red-700 bg-red-50 p-4 text-sm text-red-900">
           <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          <span>{error || warning}</span>
         </div>
       )}
 
@@ -200,10 +162,12 @@ export function DonationsHistoryPage() {
         </div>
       )}
 
-      {loading ? (
+      {load.status === 'loading' ? (
         <div role="status" className="border border-line bg-surface p-8 text-sm text-herb">
           Loading donation history...
         </div>
+      ) : load.status === 'failed' ? (
+        <ListingLoadError {...load} />
       ) : filtered.length === 0 ? (
         <div className="border border-line bg-surface p-8 text-sm text-herb">
           No donations match the selected filter ({filter.replace('_', ' ')}).
