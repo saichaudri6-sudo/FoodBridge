@@ -1,0 +1,30 @@
+﻿@import "tailwindcss";
+
+@theme {
+  --color-forest: #123f32;
+  --color-ivory: #faf9f1;
+  --color-herb: #28684c;
+  --color-line: #cdd9cf;
+  --color-surface: #fffef9;
+  --font-sans: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --spacing-gutter: clamp(1.25rem, 5vw, 4rem);
+  --radius-panel: 1.25rem;
+  --shadow-panel: 0 10px 36px #123f320a;
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: ease-out;
+}
+
+@layer base {
+  body { @apply bg-ivory text-forest font-sans; }
+  :focus-visible { outline: 3px solid var(--color-herb); outline-offset: 3px; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-forest: #f8f7ec;
+      --color-ivory: #102d24;
+      --color-herb: #abdfbc;
+      --color-line: #426555;
+      --color-surface: #193b30;
+    }
+  }
+}
