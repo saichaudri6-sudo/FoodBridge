@@ -1,5 +1,6 @@
 ﻿import { createBrowserRouter, RouterProvider } from 'react-router-dom'
-import { AppLayout } from './layouts/AppLayout'
+import { SessionLayout } from './pages/auth/SessionLayout'
+import './styles/accounts.css'
 import { Landing } from './pages/Landing'
 import { RoleBoundary } from './pages/auth/RoleBoundary'
 import { authRoutes } from './pages/auth/routes'
@@ -9,17 +10,17 @@ import { ngoRoutes } from './pages/ngo/routes'
 const router = createBrowserRouter([{
   path: '/', element: <Landing />,
 }, {
-  element: <AppLayout />,
+  element: <SessionLayout />,
   children: [
     ...authRoutes,
     {
       path: 'restaurant',
-      element: <RoleBoundary role="restaurant" session="preview" />,
+      element: <RoleBoundary role="restaurant" />,
       children: restaurantRoutes,
     },
     {
       path: 'ngo',
-      element: <RoleBoundary role="ngo" session="preview" />,
+      element: <RoleBoundary role="ngo" />,
       children: ngoRoutes,
     },
     { path: '*', element: <h1>Page not found</h1> },
