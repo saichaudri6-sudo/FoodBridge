@@ -63,7 +63,7 @@ export function AppLayout({ role, children }: { role: UserProfile['role'], child
         </div>
       </aside>
       <main className="min-w-0 p-gutter">
-        <p className="meta mb-8 border-b border-line pb-5">FoodBridge / {label}</p>
+        <p className="meta mb-stack border-b border-line pb-3">FoodBridge / {label}</p>
         {logout === 'pending' ? <p role="status">Signing out…</p> : children}
       </main>
     </div>

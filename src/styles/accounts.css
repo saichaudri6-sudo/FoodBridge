@@ -21,7 +21,7 @@
 .auth-poster { justify-content: space-between; }
 .auth-poster .wordmark { align-self: flex-start; }
 .auth-poster .account-type {
-  font-size: min(12vw, 23svh);
+  font-size: min(12vw, var(--text-hero));
   line-height: .89;
   margin-block: 2rem;
   white-space: nowrap;
@@ -33,53 +33,63 @@
 .login-panel { border-left: 1px solid var(--rule); gap: 2rem; }
 .login-panel > a { align-self: flex-start; }
 .login-panel > div { width: min(100%, 32rem); margin: auto; }
-.login-panel h1 { font-size: min(6vw, 6rem); margin-bottom: 2rem; }
+.login-panel h1 { font-size: var(--text-workspace); margin-bottom: var(--spacing-stack); }
 .login-panel p .quiet-link { padding-inline: .4rem; }
-.account-form fieldset { display: grid; gap: 1.15rem; }
+.account-form fieldset { display: grid; gap: 1rem; }
 .account-form label { display: block; font-size: .9rem; font-weight: 600; }
-.account-form .field { display: block; margin-top: .45rem; font-weight: 400; min-height: 52px; }
+.account-form .field { display: block; margin-top: .45rem; font-weight: 400; min-height: 44px; }
 .password-control { position: relative; }
 .password-control input { padding-right: 3.4rem; }
 .password-control button { position: absolute; top: 1px; right: 1px; bottom: 1px; padding: 0 1rem; border: none; }
-.account-form .submit { width: 100%; min-height: 56px; margin: 1.25rem 0 .75rem; }
+.account-form .submit { width: 100%; min-height: 46px; margin: 1.25rem 0 .75rem; }
 .service-note { color: var(--secondary); border-left: 4px solid var(--highlight); background: var(--surface); padding: .8rem 1rem; font-size: .875rem; margin-top: 1.25rem; }
 .service-note[role="alert"] { color: var(--highlight); font-weight: 600; }
 .register-page header, .step-row, .side-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .register-page header { border-bottom: 2px solid var(--rule); padding-right: var(--spacing-gutter); }
-.register-page .wordmark { background: var(--ink); color: var(--background); padding: 1.5rem var(--spacing-gutter); }
-.register-body { margin: 0 auto; padding: clamp(2rem, 6svh, 5rem) var(--spacing-gutter); max-width: 90rem; }
+.register-page .wordmark { background: var(--ink); color: var(--background); padding: .875rem var(--spacing-gutter); }
+.register-body { margin: 0 auto; padding: clamp(1.25rem, 4svh, 3rem) var(--spacing-gutter); max-width: 90rem; }
 .register-body h1:focus { outline: none; }
-.register-body h1 { font-size: min(8.75vw, 8rem); margin: .32em 0 .45em; }
+.register-body h1 { font-size: min(8.75vw, var(--text-editorial)); margin: .32em 0 .45em; }
 .role-options { display: grid; grid-template-columns: repeat(2, 1fr); border: 2px solid var(--rule); margin-bottom: 1.5rem; }
-.role-options label { cursor: pointer; position: relative; padding: clamp(1.25rem, 3vw, 3rem); }
+.role-options label { cursor: pointer; position: relative; padding: var(--spacing-stack); }
 .role-options label + label { border-left: 2px solid var(--rule); }
 .role-options label:hover { background: var(--surface); }
 .role-options label:has(:checked) { color: var(--on-accent); background: var(--accent); }
 .role-options label:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: -6px; }
-.role-options strong { display: block; font-size: min(5.8vw, 5rem); margin: clamp(2rem, 9svh, 7rem) 0 .2em; }
+.role-options strong { display: block; font-size: var(--text-workspace); margin: clamp(1.5rem, 5svh, 4rem) 0 .2em; }
 .choice-mark { width: 30px; height: 30px; border: 2px solid currentColor; display: grid; place-items: center; }
 .choice-mark:not(:empty) { background: var(--highlight); color: var(--on-highlight); }
 .choice-arrow { position: absolute; right: 7%; bottom: 12%; }
-.details { max-width: 64rem; padding-top: 1.5rem; }
-.details h1 { font-size: clamp(2rem, 7vw, 5.25rem); }
+.details { max-width: 64rem; padding-top: 1rem; }
+.details h1 { font-size: var(--text-workspace); }
 .details fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wide { grid-column: 1 / -1; }
-.workspace { display: grid; grid-template-columns: clamp(260px, 23vw, 350px) 1fr; min-height: 100svh; }
+.workspace { display: grid; grid-template-columns: clamp(14rem, 19vw, 17rem) minmax(0, 1fr); min-height: 100svh; }
 .workspace aside, #workspace-menu { display: flex; flex-direction: column; }
-.side-head { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--rule); }
+.side-head { padding: 1rem; border-bottom: 1px solid var(--rule); }
 .side-head .side-toggle { display: none; }
 #workspace-menu { flex: 1; }
-#workspace-menu .meta { padding: 2rem 1.5rem; color: var(--highlight); }
-#workspace-menu nav a { display: flex; align-items: center; gap: .85rem; min-height: 60px; border-block-start: 1px solid var(--rule); padding: 1rem 1.5rem; }
+#workspace-menu .meta { padding: 1.25rem 1rem; color: var(--highlight); }
+#workspace-menu nav a { display: flex; align-items: center; gap: .85rem; min-height: 48px; border-block-start: 1px solid var(--rule); padding: .75rem 1rem; }
 #workspace-menu nav a:last-child { border-bottom: 1px solid var(--rule); }
 #workspace-menu nav a:hover { background: var(--accent); }
 #workspace-menu nav a.active { background: var(--background); color: var(--ink); box-shadow: inset 6px 0 var(--highlight); font-weight: 600; }
 .side-account { padding: 1.5rem; margin-top: auto; overflow-wrap: anywhere; }
 .side-account button { width: 100%; border-color: currentColor; margin-top: 1rem; }
 .side-account button:enabled:hover, .side-head button:hover { background: var(--highlight); color: var(--on-highlight); }
-.access-note { max-width: 42rem; margin-top: 10svh; }
-.shell-heading { font-size: clamp(2rem, 6vw, 5.5rem); }
+.access-note { max-width: 42rem; margin-top: 5svh; }
+.shell-heading { font-size: var(--text-workspace); }
 .access-note p { max-width: 43ch; margin: 1.5rem 0; }
+@media (min-width: 651px) and (max-height: 820px) {
+  .details { padding-block: .5rem; }
+  .details h1 { margin-block: .15em .3em; }
+  .details fieldset { row-gap: .625rem; }
+  .details .field, .details .dial-field { margin-top: .2rem; }
+  .details .dial-field .field { margin: 0; }
+  .details .submit, .details .service-note { margin-block: .625rem 0; }
+  .details .service-note { padding-block: .5rem; }
+}
+
 @media (max-width: 840px) {
   .workspace { display: block; }
   .side-head { padding: .8rem var(--spacing-gutter); }
@@ -91,14 +101,13 @@
   .auth-poster .account-type { font-size: min(12vw, 4rem); margin: .65rem 0; }
   .auth-poster .meta { display: none; }
   .login-panel { padding-block: 1rem; border: 0; gap: 1rem; }
-  .login-panel h1 { font-size: clamp(2.75rem, 10vw, 4rem); margin-bottom: 1.25rem; }
   .login-panel > a { align-self: center; width: min(100%, 32rem); }
 }
 @media (max-width: 650px) {
   .wordmark { font-size: 1.2rem; }
   .details fieldset, .role-options { grid-template-columns: 1fr; }
   .role-options label + label { border-left: 0; border-top: 2px solid var(--rule); }
-  .role-options strong { font-size: 9.8vw; margin-top: 1.25rem; }
+  .role-options strong { margin-top: 1.25rem; }
   .role-options label > span { font-size: .87rem; }
   .step-row .action { padding-inline: .75rem; gap: .45rem; }
   .step-row .quiet-link { font-size: .8rem; gap: .25rem; }
@@ -139,7 +148,7 @@
 .country-picker [data-active="true"]:hover { color: var(--on-highlight); background: var(--highlight); }
 .location-field .action { gap: .65rem; font-size: .9rem; padding: .6rem .9rem; }
 .pin-frame { position: relative; isolation: isolate; margin-block: 1rem; border: 1px solid var(--rule); }
-.pin-frame .leaflet-container { height: clamp(240px, 42svh, 400px); }
+.pin-frame .leaflet-container { height: clamp(11rem, 40svh, 24rem); }
 .pin-modal {
   margin: auto;
   width: min(94vw, 44rem);

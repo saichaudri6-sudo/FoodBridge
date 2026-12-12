@@ -3,11 +3,11 @@
   max-width: 82rem;
   margin-inline: auto;
   overflow-wrap: anywhere;
-  --space: clamp(1rem, 2.4vw, 2.5rem);
+  --space: var(--spacing-stack);
 }
 
 .restaurant h1, .impact-band dd {
-  font: 900 clamp(2.25rem, 6.65cqi, 5.5rem)/.96 var(--font-display);
+  font: 900 var(--text-workspace)/1.03 var(--font-display);
   letter-spacing: -.045em;
   text-transform: uppercase;
 }
@@ -39,7 +39,7 @@
 .impact-band dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .impact-band dl > div { display: flex; flex-direction: column-reverse; padding: var(--space); gap: .5rem; }
 .impact-band dl > div + div { border-left: 1px solid var(--rule); }
-.impact-band dd { font-size: clamp(2.5rem, 9cqi, 7.5rem); font-variant-numeric: tabular-nums; }
+.impact-band dd { font-size: var(--text-workspace); font-variant-numeric: tabular-nums; }
 .rest-queues { display: grid; grid-template-columns: 7fr 5fr; }
 .rest-queues section:first-child { padding-right: var(--space); }
 .rest-queues section + section { border-left: 1px solid var(--rule); padding-left: var(--space); }
@@ -48,14 +48,14 @@
   justify-content: space-between;
   align-items: baseline;
   gap: .5rem;
-  font: 900 clamp(1.45rem, 3cqi, 2.5rem)/1.1 var(--font-display);
+  font: 900 var(--text-section)/1.1 var(--font-display);
   letter-spacing: -.035em;
   padding-bottom: 1rem;
   border-bottom: 2px solid var(--rule);
 }
 .rest-queues h2 span { color: var(--highlight); }
-.rest-row { padding-block: 1.5rem; border-bottom: 1px solid var(--rule); }
-.rest-row h3, .rest-food { font: 600 clamp(1.25rem, 2.3cqi, 2rem)/1.15 var(--font-sans); letter-spacing: -.035em; margin: .8rem 0 .35rem; }
+.rest-row { padding-block: var(--spacing-stack); border-bottom: 1px solid var(--rule); }
+.rest-row h3, .rest-food { font: 600 var(--text-record)/1.15 var(--font-sans); letter-spacing: -.035em; margin: .8rem 0 .35rem; }
 .rest-row strong { color: var(--highlight); }
 .rest-row p, .rest-time { margin-top: .55rem; font-size: .92rem; }
 .rest-time { display: flex; align-items: center; gap: .5rem; }
@@ -74,7 +74,7 @@
 .rest-tools:empty { display: none; }
 .rest-tools button { justify-content: flex-start; }
 
-.rest-form, .rest-review { display: grid; gap: 1.35rem; }
+.rest-form, .rest-review { display: grid; gap: 1rem; }
 .rest-form > h2 {
   font: 600 clamp(1.2rem, 2.4cqi, 1.65rem)/1.25 var(--font-sans);
   letter-spacing: -.035em;
@@ -85,14 +85,14 @@
 .rest-form label { display: block; font-size: .9rem; font-weight: 600; }
 .rest-form label > .field { display: block; margin-top: .4rem; font-weight: 400; }
 .restaurant .field, .restaurant form .grid > *, .rest-pair > *, .rest-row .flex-1 { min-width: 0; max-width: 100%; }
-.rest-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.rest-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .rest-form [aria-pressed] { min-height: 48px; border-color: var(--control-edge); }
 .rest-form [aria-pressed="true"] { color: var(--on-accent); background: var(--accent); }
 .rest-form [aria-pressed="false"]:hover { background: var(--background); }
 .rest-review { border-top: 2px solid var(--rule); padding-top: 1.5rem; }
-.rest-review .rest-food { font-size: clamp(1.65rem, 4cqi, 3rem); }
+.rest-review .rest-food { font-size: var(--text-section); }
 .rest-quantity { background: var(--highlight); color: var(--on-highlight); padding: .8rem 1rem; font-weight: 600; }
-.rest-review .grid { background: var(--surface); padding: var(--space); gap: 1.6rem; }
+.rest-review .grid { background: var(--surface); padding: var(--space); gap: 1rem; }
 .rest-review .meta { margin-bottom: .6rem; }
 .rest-actions { border-top: 1px solid var(--rule); padding-top: 1.25rem; justify-content: flex-end; }
 

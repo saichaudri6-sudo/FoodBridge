@@ -74,7 +74,7 @@ export function RestaurantProfilePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-stack">
       <header className="rest-heading">
         <div>
           <SectionLabel>Account / Pickup defaults</SectionLabel>

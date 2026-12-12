@@ -163,7 +163,7 @@ export function CreateDonationPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-stack">
       <div>
         <SectionLabel>{isReviewing ? 'STEP 2 OF 2 · REVIEW' : 'STEP 1 OF 2 · DETAILS'}</SectionLabel>
         <h1 ref={heading} tabIndex={-1}>{isReviewing ? 'Review donation' : 'Create donation'}</h1>

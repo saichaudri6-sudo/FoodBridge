@@ -35,11 +35,18 @@
   --color-ochre: var(--highlight);
 }
 
-@theme {
+@theme static {
   --font-display: "Inter Tight", "Arial Black", Arial, sans-serif;
   --font-sans: Inter, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", Consolas, monospace;
-  --spacing-gutter: clamp(1.25rem, 3.5vw, 5rem);
+  --spacing-gutter: clamp(1rem, 2.6vw, 3rem);
+  --spacing-stack: clamp(1rem, min(2vw, 2.6svh), 1.75rem);
+  --text-reading: clamp(.9375rem, .875rem + .14vw, 1rem);
+  --text-hero: clamp(2rem, min(16vw, 14.5svh), 7rem);
+  --text-editorial: clamp(2rem, min(10vw, 2rem + 3vw, 9svh), 4.5rem);
+  --text-workspace: clamp(2rem, 1.25rem + 1.85vw, 3rem);
+  --text-section: clamp(1.375rem, 1rem + 1vw, 2rem);
+  --text-record: clamp(1.125rem, .9rem + .7vw, 1.5rem);
   --radius-panel: 0px;
   --shadow-panel: none;
   --default-transition-duration: 180ms;
@@ -47,7 +54,7 @@
 }
 
 @layer base {
-  body { @apply bg-canvas text-ink font-sans; }
+  body { @apply bg-canvas text-ink font-sans text-reading; }
   ::selection { background: var(--highlight); color: var(--on-highlight); }
   button, select { cursor: pointer; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
@@ -60,7 +67,7 @@
 @layer components {
   .meta { @apply font-mono text-xs font-medium uppercase tracking-wider; }
   .action {
-    @apply inline-flex min-h-12 items-center justify-between gap-5 border border-control px-5 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed;
+    @apply inline-flex min-h-11 items-center justify-between gap-3 border border-control px-4 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed;
   }
   .primary { background: var(--accent); color: var(--on-accent); border-color: var(--control-edge); }
   .action:not(:disabled):hover { background: var(--highlight); color: var(--on-highlight); }
@@ -69,7 +76,7 @@
     color: var(--secondary);
     border-color: var(--rule);
   }
-  .field { @apply min-h-12 w-full rounded-none border border-control bg-surface px-3 py-2 text-base text-ink; }
+  .field { @apply min-h-11 w-full rounded-none border border-control bg-surface px-3 py-2 text-base text-ink; }
   .field::placeholder { color: var(--secondary); opacity: 1; }
   .field:is([aria-invalid="true"], :user-invalid) { border-color: var(--highlight); }
   .field:autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 1000px var(--surface); }

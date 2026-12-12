@@ -151,7 +151,7 @@ export function DonationsHistoryPage() {
   const filtered = filter === 'all' ? listings : listings.filter((item) => item.status === filter)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-stack">
       <header className="rest-heading">
         <h1>My donations</h1>
         <Link className="action primary" to="/restaurant/create"><Plus size={20} aria-hidden /> Create donation</Link>
