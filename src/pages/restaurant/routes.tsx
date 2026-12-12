@@ -1,7 +1,17 @@
-﻿import { Placeholder } from '../../components/shared/Placeholder'
+﻿import { RestaurantLayout } from './RestaurantLayout'
+import { RestaurantDashboard } from './RestaurantDashboard'
+import { CreateDonationPage } from './CreateDonationPage'
+import { DonationsHistoryPage } from './DonationsHistoryPage'
+import { RestaurantProfilePage } from './RestaurantProfilePage'
 
 export const restaurantRoutes = [
-  { index: true as const, element: <Placeholder title="Restaurant dashboard" /> },
-  { path: 'create', element: <Placeholder title="Create donation" /> },
-  { path: 'donations', element: <Placeholder title="My donations" /> },
+  {
+    element: <RestaurantLayout />,
+    children: [
+      { index: true as const, element: <RestaurantDashboard /> },
+      { path: 'create', element: <CreateDonationPage /> },
+      { path: 'donations', element: <DonationsHistoryPage /> },
+      { path: 'profile', element: <RestaurantProfilePage /> },
+    ],
+  },
 ]

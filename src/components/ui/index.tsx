@@ -1,4 +1,4 @@
-﻿import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import type { FoodListing } from '../../types/contracts'
 
 export function Button({ variant = 'primary', className = '', ...props }: ComponentProps<'button'> & {
@@ -20,7 +20,7 @@ export function Textarea({ className = '', ...props }: ComponentProps<'textarea'
 }
 
 export function StatusBadge({ status }: { status: FoodListing['status'] }) {
-  return <span className="meta inline-block border border-line bg-surface px-2 py-1">{status.replace('_', ' ')}</span>
+  return <span data-status={status} className="meta status-badge inline-block px-2 py-1">{status.replace('_', ' ')}</span>
 }
 
 export function SectionLabel({ children }: { children: ReactNode }) {

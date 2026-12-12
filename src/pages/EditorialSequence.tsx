@@ -1,8 +1,8 @@
-﻿import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { GridContainer, SectionLabel } from '../components/ui'
+import { SectionLabel } from '../components/ui'
 import { KineticHero } from './KineticHero'
 
 type Progress = MotionValue<number>
@@ -21,8 +21,11 @@ function useSpread(scroll: Progress, last = false) {
       const top = node.getBoundingClientRect().top + window.scrollY
       const start = top - height
       const settle = Math.min(limit - 1, start + Math.min(height * .61, node.offsetHeight * .85))
-      const exit = Math.max(settle, top - height * .08, start + node.offsetHeight - height * .12)
-      bounds.set([start, settle, exit, top + node.offsetHeight])
+      // Match the workflow's exit to the sticky masthead at every height.
+      const inset = node.id === 'system' ? parseFloat(getComputedStyle(node).scrollMarginTop) : height * .08
+      const exit = Math.max(settle, top - inset, start + node.offsetHeight - height * .12)
+      const end = top + node.offsetHeight - (node.id === 'system' ? inset : 0)
+      bounds.set([start, settle, exit, end])
     }
     const observer = new ResizeObserver(measure)
     observer.observe(document.body)
@@ -84,12 +87,12 @@ function Step({ p, index }: { p: Progress, index: number }) {
   const stops = [.15 + index * .08, 1, 2]
   const scaleY = useTransform(p, stops, [0, 1, .25])
   const rotate = useTransform(p, stops, [-90, 0, 90])
-  const y = useTransform(p, stops, [24, 0, -12])
+  const y = useTransform(p, stops, [12, 0, -8])
   return (
-    <div className="md:col-span-3">
+    <div>
       <motion.i aria-hidden style={{ scaleY }} />
       <div className="meta flex justify-between">0{index + 1}
-        {index < 3 && <motion.span style={{ rotate }}><ArrowRight aria-hidden className="max-md:rotate-90" /></motion.span>}
+        {index < 3 && <motion.span style={{ rotate }}><ArrowRight aria-hidden /></motion.span>}
       </div>
       <motion.div style={{ y }}><h3>{title}</h3><p>{copy}</p></motion.div>
     </div>
@@ -135,9 +138,9 @@ export function EditorialSequence({ scroll }: { scroll: Progress }) {
         <section className="spread" id="system" ref={systemRef}>
           <Title slide p={system} label="02 / The system" first="How it" second="works" />
           <motion.div className="axis" style={{ scaleX: rule }} />
-          <GridContainer className="process">
+          <div className="process">
             {steps.map(([title], i) => <Step key={title} index={i} p={system} />)}
-          </GridContainer>
+          </div>
         </section>
         <motion.section className="spread" id="network" ref={networkRef}>
           <motion.div className="wash" aria-hidden style={{ opacity: tint }} />
