@@ -1,15 +1,16 @@
 ﻿import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
-import { Directory } from './pages/Directory'
+import { Landing } from './pages/Landing'
 import { RoleBoundary } from './pages/auth/RoleBoundary'
 import { authRoutes } from './pages/auth/routes'
 import { restaurantRoutes } from './pages/restaurant/routes'
 import { ngoRoutes } from './pages/ngo/routes'
 
 const router = createBrowserRouter([{
+  path: '/', element: <Landing />,
+}, {
   element: <AppLayout />,
   children: [
-    { path: '/', element: <Directory /> },
     ...authRoutes,
     {
       path: 'restaurant',
