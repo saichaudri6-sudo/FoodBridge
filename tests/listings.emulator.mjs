@@ -1,47 +1,54 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
+import { connectAuthEmulator, getAuth, createUserWithEmailAndPassword } from 'firebase/auth'
 import { initializeApp, deleteApp } from 'firebase/app'
 import { connectFirestoreEmulator, getFirestore, doc, getDocFromServer, getDocsFromServer, collection, setDoc, updateDoc, deleteDoc,
   serverTimestamp, setLogLevel, writeBatch, Timestamp } from 'firebase/firestore'
 import { collections } from '../src/pages/ngo/matching.ts'
 
-// Node 24. Only substitute the Firebase initialization and session boundary.
-// Each import has its own real SDK instance and synthetic emulator token.
+// Node 24. Run the application services with isolated, loopback-only SDK clients.
 const projectId = 'demo-foodbridge'
-const host = '127.0.0.1:18086'
-const base = 'http://' + host + '/v1/projects/' + projectId + '/databases/(default)/documents'
 setLogLevel('silent')
-async function client(t, role) {
-  const uid = crypto.randomUUID()
-  const profile = { uid, role, name: 'Synthetic', email: uid + '@example.invalid', verified: false,
-    latitude: 12, longitude: 77, phone: '+10000000000', address: 'Test', capacity: 20, serviceArea: 10 }
-  const fields = Object.fromEntries(Object.entries(profile).map(([k,v]) =>
-    [k, { [typeof v === 'string' ? 'stringValue' : typeof v === 'boolean' ? 'booleanValue' : 'doubleValue']: v }]))
-  const response = await fetch(base + '/users/' + uid, { method: 'PATCH',
-    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })
-  assert.equal(response.status, 200, await response.text())
-  const app = initializeApp({ projectId }, uid)
+function emulator(t) {
+  const key = crypto.randomUUID()
+  const app = initializeApp({ projectId, apiKey: 'demo' }, key)
   t.after(() => deleteApp(app))
+  const auth = getAuth(app)
+  connectAuthEmulator(auth, 'http://127.0.0.1:19097', { disableWarnings: true })
   const db = getFirestore(app)
-  connectFirestoreEmulator(db, '127.0.0.1', 18086, { mockUserToken: { sub: uid } })
-  globalThis[uid] = { auth: { currentUser: { uid } }, db, getUserProfile: async () => profile }
+  connectFirestoreEmulator(db, '127.0.0.1', 18086)
+  return { key, auth, db }
+}
+
+async function client(t, role) {
+  const { key, auth, db } = emulator(t)
+  // Substitute only Vite initialization. Both services use the same Auth session.
+  globalThis[key] = { auth, db }
   const hook = registerHooks({
     resolve(spec, context, next) {
-      if (context.parentURL?.includes('/services/listings.ts?')) {
-        if (['./firebase','./auth'].includes(spec)) return { shortCircuit: true,
-          url: 'data:text/javascript,export const {auth,db,getUserProfile}=globalThis["' + uid + '"]' }
+      if (context.parentURL?.endsWith('.ts?' + key)) {
+        if (spec === './firebase') return { shortCircuit: true,
+          url: 'data:text/javascript,export const {auth,db}=globalThis["' + key + '"]' }
+        if (spec === './auth') return next('./auth.ts?' + key, context)
         if (spec.startsWith('.')) return next(spec + '.ts', context)
       }
       return next(spec, context)
     },
   })
   try {
-    const { forSession } = await import('../src/services/listings.ts?' + uid)
-    return { uid, service: forSession(profile), ref: (id, name = 'listings') => doc(db, name, id), db }
+    const { registerUser, getUserProfile } = await import('../src/services/auth.ts?' + key)
+    const { forSession } = await import('../src/services/listings.ts?' + key)
+    const profile = await registerUser({
+      role, name: 'Synthetic', email: key + '@example.test', latitude: 12, longitude: 77,
+      phone: '+10000000000', address: 'Test', capacity: role === 'ngo' ? 20 : null,
+      serviceArea: role === 'ngo' ? 10 : null,
+    }, crypto.randomUUID())
+    assert.deepEqual(await getUserProfile(), profile)
+    return { uid: profile.uid, service: forSession(profile), ref: (id, name = 'listings') => doc(db, name, id), db }
   } finally {
     hook.deregister()
-    delete globalThis[uid]
+    delete globalThis[key]
   }
 }
 
@@ -57,6 +64,45 @@ test('emulator donation lifecycle', async t => {
   const input = { foodName: 'Rice', category: 'Meals', description: 'Box', quantity: 2.5, quantityUnit: 'kg',
     isVegetarian: true, allergens: ['Milk'], preparedAt: iso(-60000), pickupStart: iso(-30000),
     pickupEnd: iso(120000), bestBefore: iso(180000), pickupAddress: 'Synthetic street', latitude: 12.0034, longitude: 77.004 }
+  await t.test('registration persists both roles with private, immutable profiles', async () => {
+    for (const [user, role] of [[owner, 'restaurant'], [a, 'ngo']]) {
+      const ref = user.ref(user.uid, 'users')
+      const data = (await getDocFromServer(ref)).data()
+      assert.equal(data.uid, user.uid)
+      assert.equal(data.role, role)
+      assert.equal(data.verified, false)
+      assert.equal('password' in data, false)
+      await denied(updateDoc(ref, { verified: true }))
+      await denied(updateDoc(ref, { role: role === 'ngo' ? 'restaurant' : 'ngo' }))
+      await denied(deleteDoc(ref))
+      await denied(getDocsFromServer(collection(user.db, 'users')))
+    }
+  })
+  await t.test('anonymous and cross-account access denied for profiles and listings', async () => {
+    const { db } = emulator(t)
+    await denied(getDocFromServer(doc(db, 'users', owner.uid)))
+    await denied(getDocFromServer(owner.ref(a.uid, 'users')))
+    await denied(getDocFromServer(b.ref(a.uid, 'users')))
+    await denied(updateDoc(other.ref(owner.uid, 'users'), { name: 'Changed' }))
+    const row = await owner.service.createFoodListing(input)
+    await denied(updateDoc(other.ref(row.id), { status: 'cancelled' }))
+    await denied(updateDoc(a.ref(row.id), { status: 'cancelled' }))
+    await denied(getDocFromServer(a.ref(row.id, 'privatePickups')))
+    await owner.service.cancelFoodListing(row.id)
+  })
+  await t.test('profile creation rejects impersonation, extra fields and self-verification', async () => {
+    const { key, db, auth } = emulator(t)
+    const email = key + '@example.test'
+    const { user } = await createUserWithEmailAndPassword(auth, email, crypto.randomUUID())
+    const data = { ...(await getDocFromServer(a.ref(a.uid, 'users'))).data(), uid: user.uid, email }
+    await denied(setDoc(doc(db, 'users', key), { ...data, uid: key }))
+    const ref = doc(db, 'users', user.uid)
+    for (const patch of [{ uid: a.uid }, { email: 'wrong@example.test' }, { verified: true },
+      { role: 'admin' }, { extra: true }, { capacity: 1.5 }, { serviceArea: 0 }]) {
+      await denied(setDoc(ref, { ...data, ...patch }))
+    }
+    await setDoc(ref, data)
+  })
   const service = owner.service
   await t.test('validation', async () => {
     for (const patch of [{ quantity: Infinity }, { quantity: 0 }, { quantityUnit: 'packets' },

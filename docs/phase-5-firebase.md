@@ -2,9 +2,9 @@
 
 ## Release gate
 
-This isolated branch implements listings. Do not publish firestore.rules as supplied. The local users block permits only the authenticated user's own document get. It deliberately denies profile writes, so registration will fail under these standalone rules. Member 2 and the auth session must supply the approved users block. Preserve other reviewed project rules, remove overlapping broad grants, and test the combined file before requesting deployment approval. No remote changes have been made.
+The users block from the team-approved docs/profile-rules.md is integrated with the listing rules. Only the signed-in owner can create or get a profile. Creation requires a matching UID and token email, all eleven fields, verified false and a valid role. Restaurants require null capacity and serviceArea. NGOs require positive integer capacity and a radius of at least 0.01 km. Client listing of profiles, updates and deletes are denied. Server-side verification and profile editing remain outside this release.
 
-The expected users/{uid} shape is the one written by src/services/auth.ts. Require uid equal to the document ID, immutable restaurant or ngo role, name, email, phone, address, valid latitude and longitude, nullable capacity and serviceArea, and verified false on creation. Prevent self-verification, cross-user reads, profile enumeration and role changes. Listing rules rely on trusted profile creation and require a stored uid. Reconcile legacy profiles missing uid before rollout. Profile editing stays disabled.
+Before publication compare the combined rules with the existing database policies and check for overlapping grants. No remote rules were changed during this integration.
 
 ## Contract for Members 1 and 2
 
@@ -19,19 +19,19 @@ The expected users/{uid} shape is the one written by src/services/auth.ts. Requi
 
 Use Node 24 and Java 21. With Firebase CLI available at the repository root run:
 
-    firebase emulators:exec --only firestore --project demo-foodbridge "node --test tests/listings.emulator.mjs"
+    firebase emulators:exec --only auth,firestore --project demo-foodbridge "node --test tests/listings.emulator.mjs"
     npm run build
     npm run lint
     node --test src/pages/ngo/matching.test.mjs
     node --test src/pages/auth/integration.test.mjs
 
-Alternatively start the Firestore emulator JAR with --host 127.0.0.1 --port 18086 --project_id demo-foodbridge --rules firestore.rules and run the Node test separately. The test binds only to loopback, seeds synthetic profiles via the emulator admin endpoint and uses distinct SDK clients with emulator tokens. It exercises the actual listing module through Node import hooks. It does not test registration. No new npm dependency is needed.
+The test connects only to loopback on Auth port 19097 and Firestore port 18086. Node import hooks supply isolated SDK instances to the real auth and listing services. Synthetic accounts register through registerUser and write profiles under the combined rules. The test uses no privileged profile seeding and adds no npm dependency.
 
-A separate local browser smoke check used Auth and Firestore emulators, synthetic preseeded profiles, empty-form rejection, creation through the review and publish form, persistence after reload, keyboard activation of the mobile claim dialog, desktop confirmation and mobile history. Repeat after combining auth rules, including registration, sign-out and account switching.
+A separate local browser check registered both roles through the auth service and exercised empty-form rejection, donation review and publication, persistence after reload, mobile discovery, keyboard activation of the claim dialog, address disclosure after claiming, desktop confirmation and mobile history after reload. The browser used local emulators. The registration form itself was outside this check.
 
 ## Human release steps
 
-1. Integrate PR #9 and PR #8 with their owners, reconciling the duplicated cherry-picked auth change. Once both are integrated, rebase this branch on the agreed integration base. Retain final auth code and merge the approved profile rules into the local rules file. Have Members 1 and 2 review the discovery contract and combined permissions. Repeat all checks and auth registration tests. Obtain approval before pushing, opening a PR or merging.
+1. PRs #9 and #8 are integrated. Review the Phase 5 PR against main, confirm the production rules comparison and obtain approval before merging or deploying.
 2. In Firebase Console select the intended project. Open Project settings > General > Your apps > the web app > SDK setup and configuration > Config. Put the six matching web values from docs/auth-integration.md in untracked .env.local. Leave both mock flags unset. Restart Vite. Never use service account credentials.
 3. Under Authentication > Sign-in method check Email/Password. Enable and save only if approved. Under Authentication > Settings > Authorized domains check localhost and the intended app host. Add missing approved hosts.
 4. Under Build > Firestore Database select (default). If absent, obtain approval for the region and create the database in production mode. Check Data for legacy listings and confirm migration planning. In Rules save a copy of the currently published rules and compare with the approved combined file. Do not replace unrelated policies.
