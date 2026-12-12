@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AlertCircle, CheckCircle2, Edit3, PackageCheck, XCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Plus, AlertCircle, CheckCircle2, Edit3, PackageCheck, XCircle } from 'lucide-react'
 import type { FoodListing } from '../../types/contracts'
 import { Button, Input, SectionLabel, Select, StatusBadge, Textarea } from '../../components/ui'
 import { restaurantMockApi } from './mockRestaurantService'
@@ -151,24 +152,19 @@ export function DonationsHistoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <SectionLabel>AUDIT &amp; MANAGEMENT</SectionLabel>
-          <h2 className="mt-1 text-xl font-semibold text-forest">Donation History &amp; Active Management</h2>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter donations by status">
+      <header className="rest-heading">
+        <h1>My donations</h1>
+        <Link className="action primary" to="/restaurant/create"><Plus size={20} aria-hidden /> Create donation</Link>
+      </header>
+      <div>
+        <div className="rest-filters" role="group" aria-label="Filter donations by status">
           {STATUS_FILTERS.map((status) => (
             <button
               key={status}
               type="button"
               onClick={() => setFilter(status)}
               aria-pressed={filter === status}
-              className={`min-h-11 border px-3 py-1.5 text-xs font-semibold uppercase ${
-                filter === status
-                  ? 'border-forest bg-forest text-ivory'
-                  : 'border-line bg-surface text-forest hover:border-forest'
-              }`}
+              className="meta"
             >
               {status.replace('_', ' ')}
             </button>
@@ -199,22 +195,24 @@ export function DonationsHistoryPage() {
           No donations match the selected filter ({filter.replace('_', ' ')}).
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="rest-history">
+          <p className="meta py-3" role="status">{filtered.length} {filtered.length === 1 ? 'donation' : 'donations'}</p>
           {filtered.map((item) => {
             const isEditing = editingId === item.id
 
             return (
-              <article key={item.id} className="border border-line bg-surface p-5">
+              <article key={item.id} className="rest-row" data-status={item.status}>
                 {isEditing ? (
                   <form onSubmit={(e) => void handleSaveEdit(e, item)} className="space-y-4">
-                    <SectionLabel>EDITING AVAILABLE LISTING</SectionLabel>
+                    <SectionLabel>Edit donation</SectionLabel>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                      <div className="md:col-span-2">
-                        <label htmlFor={`edit-name-${item.id}`} className="block text-xs font-semibold text-forest">
-                          Food Item Name
+                    <div className="rest-pair">
+                      <div className="min-w-0">
+                        <label htmlFor={`edit-name-${item.id}`} className="block text-sm font-semibold text-forest">
+                          Food name
                         </label>
                         <Input
+                          autoFocus
                           id={`edit-name-${item.id}`}
                           value={editFoodName}
                           onChange={(e) => setEditFoodName(e.target.value)}
@@ -224,7 +222,7 @@ export function DonationsHistoryPage() {
 
                       <div className="flex gap-2">
                         <div className="flex-1">
-                          <label htmlFor={`edit-qty-${item.id}`} className="block text-xs font-semibold text-forest">
+                          <label htmlFor={`edit-qty-${item.id}`} className="block text-sm font-semibold text-forest">
                             Quantity
                           </label>
                           <Input
@@ -238,7 +236,7 @@ export function DonationsHistoryPage() {
                           />
                         </div>
                         <div className="w-28">
-                          <label htmlFor={`edit-unit-${item.id}`} className="block text-xs font-semibold text-forest">
+                          <label htmlFor={`edit-unit-${item.id}`} className="block text-sm font-semibold text-forest">
                             Unit
                           </label>
                           <Select
@@ -256,7 +254,7 @@ export function DonationsHistoryPage() {
                     </div>
 
                     <div>
-                      <label htmlFor={`edit-desc-${item.id}`} className="block text-xs font-semibold text-forest">
+                      <label htmlFor={`edit-desc-${item.id}`} className="block text-sm font-semibold text-forest">
                         Description
                       </label>
                       <Textarea
@@ -268,9 +266,9 @@ export function DonationsHistoryPage() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="rest-pair">
                       <div>
-                        <label htmlFor={`edit-end-${item.id}`} className="block text-xs font-semibold text-forest">
+                        <label htmlFor={`edit-end-${item.id}`} className="block text-sm font-semibold text-forest">
                           Pickup End
                         </label>
                         <Input
@@ -282,7 +280,7 @@ export function DonationsHistoryPage() {
                         />
                       </div>
                       <div>
-                        <label htmlFor={`edit-best-${item.id}`} className="block text-xs font-semibold text-forest">
+                        <label htmlFor={`edit-best-${item.id}`} className="block text-sm font-semibold text-forest">
                           Best Before
                         </label>
                         <Input
@@ -297,7 +295,7 @@ export function DonationsHistoryPage() {
 
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" variant="primary" disabled={busyId === item.id} className="min-h-11 px-4 text-sm">
-                        {busyId === item.id ? 'Saving...' : 'Save Changes'}
+                        {busyId === item.id ? 'Saving...' : 'Save changes'}
                       </Button>
                       <Button
                         variant="secondary"
@@ -310,40 +308,36 @@ export function DonationsHistoryPage() {
                     </div>
                   </form>
                 ) : (
-                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
+                  <div className="rest-record">
+                    <div>
+                      <div className="flex items-center flex-wrap gap-3">
                         <StatusBadge status={item.status} />
-                        <h3 className="text-base font-semibold text-forest">{item.foodName}</h3>
-                        <span className="text-sm font-medium text-forest">
-                          — {item.quantity} {item.quantityUnit}
-                        </span>
-                        <span className="meta text-xs text-herb">
-                          ({item.isVegetarian ? 'VEG' : 'NON-VEG'} · {item.category})
+                        <span className="meta">
+                          {item.isVegetarian ? 'Veg' : 'Non-veg'} · {item.category}
                         </span>
                       </div>
-
-                      <p className="text-sm text-herb">{item.description}</p>
-
-                      <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-herb">
-                        <span>
-                          Pickup: {new Date(item.pickupStart).toLocaleString('en-IN')} –{' '}
-                          {new Date(item.pickupEnd).toLocaleString('en-IN')}
-                        </span>
-                        <span>Best before: {new Date(item.bestBefore).toLocaleString('en-IN')}</span>
-                        {item.allergens.length > 0 && <span>Allergens: {item.allergens.join(', ')}</span>}
-                        {item.claimedBy && (
-                          <span className="font-mono text-forest">Claimed by: {item.claimedBy}</span>
-                        )}
-                      </div>
+                      <h2 className="rest-food">{item.foodName}</h2>
+                      <strong>{item.quantity} {item.quantityUnit}</strong>
+                      <p>{item.description}</p>
+                      {item.allergens.length > 0 && <p>Allergens: {item.allergens.join(', ')}</p>}
                     </div>
-
-                    <div className="flex flex-wrap gap-2">
+                    <dl>
+                      <dt className="meta">Pickup window</dt>
+                      <dd>{new Date(item.pickupStart).toLocaleString('en-IN')} – {new Date(item.pickupEnd).toLocaleString('en-IN')}</dd>
+                      <dt className="meta">Best before</dt>
+                      <dd>{new Date(item.bestBefore).toLocaleString('en-IN')}</dd>
+                      {item.claimedBy && <>
+                        <dt className="meta">Claimed by</dt>
+                        <dd>{item.claimedBy}</dd>
+                      </>}
+                    </dl>
+                    <div className="rest-tools">
                       {item.status === 'available' && (
                         <>
                           <Button
                             variant="secondary"
                             disabled={busyId === item.id}
+                            aria-label={`Edit ${item.foodName}`}
                             onClick={() => startEditing(item)}
                             className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm"
                           >
@@ -353,11 +347,12 @@ export function DonationsHistoryPage() {
                           <Button
                             variant="secondary"
                             disabled={busyId === item.id}
+                            aria-label={`Cancel listing for ${item.foodName}`}
                             onClick={() => void handleCancelListing(item)}
                             className="inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm"
                           >
                             <XCircle className="h-4 w-4" />
-                            Cancel Listing
+                            Cancel listing
                           </Button>
                         </>
                       )}
@@ -366,11 +361,12 @@ export function DonationsHistoryPage() {
                         <Button
                           variant="primary"
                           disabled={busyId === item.id}
+                          aria-label={`Confirm pickup of ${item.foodName}`}
                           onClick={() => void handleMarkPickedUp(item)}
                           className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2 text-sm"
                         >
                           <PackageCheck className="h-4 w-4" />
-                          {busyId === item.id ? 'Confirming...' : 'Confirm Picked Up'}
+                          {busyId === item.id ? 'Confirming...' : 'Confirm pickup'}
                         </Button>
                       )}
                     </div>

@@ -1,12 +1,17 @@
-﻿import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { ClipboardCheck, LayoutGrid, List, LogOut, Menu, Plus, Search, X } from 'lucide-react'
+import { ClipboardCheck, LayoutGrid, List, LogOut, Menu, Plus, Search, Store, X } from 'lucide-react'
 import type { UserProfile } from '../types/contracts'
 import { useSession } from '../pages/auth/session'
 import { Button } from '../components/ui'
 
 const navigation = {
-  restaurant: [['', 'Overview', LayoutGrid], ['/create', 'Create donation', Plus], ['/donations', 'My donations', List]],
+  restaurant: [
+    ['', 'Overview', LayoutGrid],
+    ['/create', 'Create donation', Plus],
+    ['/donations', 'My donations', List],
+    ['/profile', 'Restaurant profile', Store],
+  ],
   ngo: [['', 'Overview', LayoutGrid], ['/discover', 'Discover food', Search], ['/claims', 'My claims', ClipboardCheck]],
 } as const
 

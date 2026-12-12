@@ -1,27 +1,37 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 @import "@fontsource/inter-tight/latin-900.css";
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 
 :root {
-  color-scheme: light;
-  --background: #f6f7f4;
-  --ink: #122620;
-  --secondary: #122620;
+  color-scheme: dark;
+  --background: #122620;
+  --surface: #1b332b;
+  --ink: #f6f7f4;
+  --secondary: #a6c6b5;
   --accent: #2a7b5c;
   --highlight: #e8a838;
-  --surface: #e2ece7;
-  --rule: #122620;
+  --rule: #426054;
+  --on-accent: var(--ink);
+  --on-highlight: var(--background);
+  --control-edge: var(--secondary);
+  --scrim: color-mix(in srgb, var(--background) 80%, transparent);
 }
 
 @theme static {
+  --color-canvas: var(--background);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--secondary);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+  --color-line: var(--rule);
+  --color-control: var(--control-edge);
+  /* Keep existing text-forest, bg-ivory and text-herb consumers legible. */
   --color-forest: var(--ink);
   --color-ivory: var(--background);
-  --color-herb: var(--accent);
-  --color-line: var(--rule);
-  --color-surface: var(--surface);
-  --color-muted: var(--secondary);
+  --color-herb: var(--secondary);
   --color-ochre: var(--highlight);
 }
 
@@ -37,18 +47,40 @@
 }
 
 @layer base {
-  body { @apply bg-ivory text-forest font-sans; }
+  body { @apply bg-canvas text-ink font-sans; }
+  ::selection { background: var(--highlight); color: var(--on-highlight); }
   button, select { cursor: pointer; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }
-  input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: var(--accent); }
+  :is(input, select, textarea):focus-visible { outline-color: var(--highlight); }
+  :is(input, select, textarea) { accent-color: var(--accent); }
+  option { color: var(--ink); background: var(--surface); }
+  [role="alert"] { color: var(--highlight); }
 }
 
 @layer components {
   .meta { @apply font-mono text-xs font-medium uppercase tracking-wider; }
   .action {
-    @apply inline-flex min-h-12 items-center justify-between gap-5 border border-line px-5 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-between gap-5 border border-control px-5 font-semibold motion-safe:transition-colors disabled:cursor-not-allowed;
   }
-  .primary { background: var(--accent); color: var(--background); }
-  .action:hover, .action:focus-visible { background: var(--ink); color: var(--background); }
-  .field { @apply min-h-12 w-full rounded-none border border-line bg-ivory px-3 py-2 text-base text-forest; }
+  .primary { background: var(--accent); color: var(--on-accent); border-color: var(--control-edge); }
+  .action:not(:disabled):hover { background: var(--highlight); color: var(--on-highlight); }
+  .action:disabled, .field:disabled {
+    background: var(--surface);
+    color: var(--secondary);
+    border-color: var(--rule);
+  }
+  .field { @apply min-h-12 w-full rounded-none border border-control bg-surface px-3 py-2 text-base text-ink; }
+  .field::placeholder { color: var(--secondary); opacity: 1; }
+  .field:is([aria-invalid="true"], :user-invalid) { border-color: var(--highlight); }
+  .field:autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 1000px var(--surface); }
+  .field::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 1; }
+  .status-badge { border: 1px solid var(--control-edge); background: var(--surface); color: var(--ink); }
+  .status-badge[data-status="available"] { background: var(--accent); color: var(--on-accent); }
+  .status-badge[data-status="claimed"] { background: var(--highlight); color: var(--on-highlight); border-color: var(--highlight); }
+  .status-badge[data-status="picked_up"] { background: var(--secondary); color: var(--background); }
+  .status-badge:is([data-status="expired"], [data-status="cancelled"]) { border-style: dashed; color: var(--secondary); }
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
 }

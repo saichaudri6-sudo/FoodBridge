@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, Eye, Send } from 'lucide-react'
 import type { ListingInput } from '../../services/contracts'
 import { Button, Divider, GridContainer, Input, SectionLabel, Select, Textarea } from '../../components/ui'
+import { LocationField, type Point } from '../auth/LocationField'
 import { restaurantMockApi } from './mockRestaurantService'
 
 const CATEGORIES = [
@@ -40,8 +41,8 @@ export function CreateDonationPage() {
   const [bestBefore, setBestBefore] = useState(() => toLocalInputValue(new Date(now.getTime() + 240 * 60_000)))
 
   const [pickupAddress, setPickupAddress] = useState('')
-  const [latitude, setLatitude] = useState('19.1075')
-  const [longitude, setLongitude] = useState('72.8362')
+  const [location, setLocation] = useState<Point | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
 
   const [errors, setErrors] = useState<string[]>([])
   const [isReviewing, setIsReviewing] = useState(false)
@@ -49,11 +50,14 @@ export function CreateDonationPage() {
 
   useEffect(() => {
     void restaurantMockApi.getProfile().then((prof) => {
-      setPickupAddress(prof.address)
-      setLatitude(String(prof.latitude))
-      setLongitude(String(prof.longitude))
-    })
+      setPickupAddress(current => current || prof.address)
+      setLocation(current => current ?? { latitude: prof.latitude, longitude: prof.longitude })
+    }).catch(() => setErrors(['Pickup defaults unavailable. Enter an address and select a location.']))
   }, [])
+
+  useEffect(() => {
+    if (isReviewing || errors.length) heading.current?.focus()
+  }, [isReviewing, errors])
 
   function toggleAllergen(item: string) {
     setAllergens((prev) => (prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]))
@@ -71,8 +75,8 @@ export function CreateDonationPage() {
   function validateForm(): ListingInput | null {
     const validationErrors: string[] = []
     const parsedQty = Number(quantity)
-    const parsedLat = Number(latitude)
-    const parsedLng = Number(longitude)
+    const parsedLat = location?.latitude ?? NaN
+    const parsedLng = location?.longitude ?? NaN
 
     if (!foodName.trim()) validationErrors.push('Food item name is required.')
     if (!description.trim()) validationErrors.push('Description and packaging details are required.')
@@ -80,11 +84,9 @@ export function CreateDonationPage() {
       validationErrors.push('Quantity must be a positive number greater than 0.')
     }
     if (!pickupAddress.trim()) validationErrors.push('Pickup address is required.')
-    if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90) {
-      validationErrors.push('Latitude must be a valid decimal degree between -90 and 90.')
-    }
-    if (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180) {
-      validationErrors.push('Longitude must be a valid decimal degree between -180 and 180.')
+    if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90 ||
+        !Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180) {
+      validationErrors.push('Select a valid pickup location using the map or current location.')
     }
 
     const prepDate = new Date(preparedAt)
@@ -137,7 +139,7 @@ export function CreateDonationPage() {
     const valid = validateForm()
     if (valid) {
       setIsReviewing(true)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.scrollTo({ top: 0 })
     }
   }
 
@@ -164,9 +166,7 @@ export function CreateDonationPage() {
     <div className="space-y-6">
       <div>
         <SectionLabel>{isReviewing ? 'STEP 2 OF 2 · REVIEW' : 'STEP 1 OF 2 · DETAILS'}</SectionLabel>
-        <h2 className="mt-1 text-xl font-semibold text-forest">
-          {isReviewing ? 'Review Donation Before Publishing' : 'Create Food Donation Listing'}
-        </h2>
+        <h1 ref={heading} tabIndex={-1}>{isReviewing ? 'Review donation' : 'Create donation'}</h1>
       </div>
 
       {errors.length > 0 && (
@@ -184,15 +184,15 @@ export function CreateDonationPage() {
       )}
 
       {isReviewing ? (
-        <div className="space-y-6 border border-forest bg-surface p-6">
+        <div className="rest-review">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="meta text-xs text-herb">
                 {isVegetarian ? 'VEGETARIAN' : 'NON-VEGETARIAN'} · {category}
               </span>
-              <h3 className="mt-1 text-2xl font-bold text-forest">{foodName}</h3>
+              <h2 className="rest-food">{foodName}</h2>
             </div>
-            <div className="border border-forest px-3 py-1.5 text-sm font-semibold text-forest">
+            <div className="rest-quantity">
               {quantity} {quantityUnit}
             </div>
           </div>
@@ -211,9 +211,6 @@ export function CreateDonationPage() {
             <div className="md:col-span-6">
               <SectionLabel>PICKUP LOCATION</SectionLabel>
               <p className="mt-1 font-medium text-forest">{pickupAddress}</p>
-              <p className="font-mono text-xs text-herb">
-                Coords: {latitude}, {longitude}
-              </p>
             </div>
             <div className="md:col-span-6">
               <SectionLabel>COLLECTION WINDOW</SectionLabel>
@@ -228,15 +225,15 @@ export function CreateDonationPage() {
             </div>
           </GridContainer>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="rest-actions">
             <Button
               variant="secondary"
               disabled={submitting}
-              onClick={() => setIsReviewing(false)}
+              onClick={() => { setIsReviewing(false); heading.current?.focus() }}
               className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to Edit
+              Back to edit
             </Button>
 
             <Button
@@ -246,16 +243,17 @@ export function CreateDonationPage() {
               className="inline-flex min-h-11 items-center gap-2 px-5 py-2 text-sm"
             >
               <Send className="h-4 w-4" />
-              {submitting ? 'Publishing...' : 'Publish Donation Now'}
+              {submitting ? 'Publishing...' : 'Publish donation'}
             </Button>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleReviewSubmit} className="space-y-6 border border-line bg-surface p-6" noValidate>
-          <GridContainer className="gap-5">
+        <form onSubmit={handleReviewSubmit} className="rest-form" noValidate>
+          <h2>01 / Food details</h2>
+          <GridContainer className="rest-details gap-5">
             <div className="md:col-span-8">
               <label htmlFor="foodName" className="block text-sm font-semibold text-forest">
-                Food Item Name *
+                Food name *
               </label>
               <Input
                 id="foodName"
@@ -287,7 +285,7 @@ export function CreateDonationPage() {
 
             <div className="md:col-span-12">
               <label htmlFor="description" className="block text-sm font-semibold text-forest">
-                Description &amp; Packaging Notes *
+                Description and packaging *
               </label>
               <Textarea
                 id="description"
@@ -333,8 +331,8 @@ export function CreateDonationPage() {
             </div>
 
             <div className="md:col-span-4">
-              <span className="block text-sm font-semibold text-forest">Dietary Classification *</span>
-              <div className="mt-1.5 flex gap-2">
+              <span className="block text-sm font-semibold text-forest">Dietary classification *</span>
+              <div className="mt-1.5 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setIsVegetarian(true)}
@@ -359,19 +357,16 @@ export function CreateDonationPage() {
             </div>
           </GridContainer>
 
-          <Divider />
-
-          {/* Allergens */}
+          <h2>02 / Allergens</h2>
           <div className="space-y-3">
             <div>
-              <span className="block text-sm font-semibold text-forest">Allergens Present</span>
               <p className="text-xs text-herb">
-                Select all known allergens. Note: leaving allergens unselected does not guarantee an allergen-free environment.
+                Select all known allergens. A blank list does not mean the food is allergen-free.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {COMMON_ALLERGENS.map((item) => {
+              {[...COMMON_ALLERGENS, ...allergens.filter(item => !COMMON_ALLERGENS.includes(item))].map((item) => {
                 const selected = allergens.includes(item)
                 return (
                   <button
@@ -395,7 +390,7 @@ export function CreateDonationPage() {
                 value={customAllergen}
                 onChange={(e) => setCustomAllergen(e.target.value)}
                 placeholder="Add another allergen (e.g., Peanuts)"
-                className="flex-1"
+                className="min-w-0 flex-1"
               />
               <Button variant="secondary" onClick={addCustomAllergen} className="min-h-11 px-4 text-sm">
                 Add
@@ -403,13 +398,11 @@ export function CreateDonationPage() {
             </div>
           </div>
 
-          <Divider />
-
-          {/* Timestamps */}
+          <h2>03 / Timing</h2>
           <GridContainer className="gap-5">
-            <div className="md:col-span-3">
+            <div className="md:col-span-6">
               <label htmlFor="preparedAt" className="block text-sm font-semibold text-forest">
-                Prepared At *
+                Prepared at *
               </label>
               <Input
                 id="preparedAt"
@@ -421,9 +414,9 @@ export function CreateDonationPage() {
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="md:col-span-6">
               <label htmlFor="pickupStart" className="block text-sm font-semibold text-forest">
-                Pickup Start *
+                Pickup start *
               </label>
               <Input
                 id="pickupStart"
@@ -435,9 +428,9 @@ export function CreateDonationPage() {
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="md:col-span-6">
               <label htmlFor="pickupEnd" className="block text-sm font-semibold text-forest">
-                Pickup End *
+                Pickup end *
               </label>
               <Input
                 id="pickupEnd"
@@ -449,9 +442,9 @@ export function CreateDonationPage() {
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="md:col-span-6">
               <label htmlFor="bestBefore" className="block text-sm font-semibold text-forest">
-                Best Before *
+                Best before *
               </label>
               <Input
                 id="bestBefore"
@@ -464,55 +457,13 @@ export function CreateDonationPage() {
             </div>
           </GridContainer>
 
-          <Divider />
+          <h2>04 / Pickup location</h2>
+          <label htmlFor="pickupAddress">Pickup address *
+            <Input id="pickupAddress" value={pickupAddress} onChange={e => setPickupAddress(e.target.value)} required />
+          </label>
+          <LocationField value={location} onChange={setLocation} />
 
-          {/* Pickup Address & Coordinates */}
-          <GridContainer className="gap-5">
-            <div className="md:col-span-6">
-              <label htmlFor="pickupAddress" className="block text-sm font-semibold text-forest">
-                Pickup Address *
-              </label>
-              <Input
-                id="pickupAddress"
-                value={pickupAddress}
-                onChange={(e) => setPickupAddress(e.target.value)}
-                className="mt-1.5 w-full"
-                required
-              />
-            </div>
-
-            <div className="md:col-span-3">
-              <label htmlFor="latitude" className="block text-sm font-semibold text-forest">
-                Latitude *
-              </label>
-              <Input
-                id="latitude"
-                type="number"
-                step="any"
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-                className="mt-1.5 w-full"
-                required
-              />
-            </div>
-
-            <div className="md:col-span-3">
-              <label htmlFor="longitude" className="block text-sm font-semibold text-forest">
-                Longitude *
-              </label>
-              <Input
-                id="longitude"
-                type="number"
-                step="any"
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-                className="mt-1.5 w-full"
-                required
-              />
-            </div>
-          </GridContainer>
-
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="rest-actions">
             <Button
               variant="secondary"
               onClick={() => navigate('/restaurant')}
@@ -522,7 +473,7 @@ export function CreateDonationPage() {
             </Button>
             <Button type="submit" variant="primary" className="inline-flex min-h-11 items-center gap-2 px-5 py-2 text-sm">
               <Eye className="h-4 w-4" />
-              Review Listing
+              Review donation
             </Button>
           </div>
         </form>

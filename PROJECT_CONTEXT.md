@@ -1,4 +1,4 @@
-﻿# FoodBridge
+# FoodBridge
 
 FoodBridge connects restaurants with nearby NGOs so surplus food can be collected before expiry. The 12-hour MVP follows one donation from publication to measurable impact.
 
@@ -65,7 +65,7 @@ Member 2 must enforce authentication, role, ownership, field allowlists and vali
 
 Phase 2 replaces the directory at / with the landing page. Registration links can pass ?role=restaurant or ?role=ngo as a form preference only. Registration validates role and account information. Account creation requires the session adapter.
 
-Use src/styles/theme.css for semantic variables and Tailwind aliases. Light mode uses Alabaster #F6F7F4, Forest Pine #122620, Vibrant Moss #2A7B5C, Sunlit Ochre #E8A838 and Sage Mist #E2ECE7. The landing page transitions between light and dark sections as the reader scrolls. There is no manual theme switch. Preserve forest, ivory, herb, line, surface, gutter, panel radius and panel shadow aliases.
+Use src/styles/theme.css for the default dark palette. Use bg-canvas (#122620) for the page, bg-surface (#1B332B) for elevated surfaces, text-ink (#F6F7F4) for primary text and text-muted (#A6C6B5) for secondary text. Use bg-accent (#2A7B5C) with text-ink, and bg-highlight (#E8A838) with text-canvas. Use border-line (#426054) for dividers and border-control for interactive edges. The landing page uses a light Impact section for contrast. There is no theme toggle. Existing text-forest, bg-ivory and text-herb aliases map to ink, canvas and muted text.
 
 Use locally bundled Inter Tight 900 for uppercase display headlines, Inter 400/600 for body and controls and IBM Plex Mono 500 for short labels. Align to twelve columns on desktop. Use square corners, visible rules, ample whitespace and restrained accents. Landing.tsx shares page scroll with EditorialSequence.tsx. Its overlapping section ranges drive the workflow, network, impact, registration and footer. KineticHero.tsx also follows the workflow entrance. Keep motion on the landing page and preserve native scrolling, the mobile simplifications and the static reduced-motion layout. Use ordinary scrolling and readable form sizes in dashboards.
 

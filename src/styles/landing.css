@@ -1,4 +1,4 @@
-﻿.landing {
+.landing {
   --bar: clamp(64px, 8svh, 88px);
   --pad: var(--spacing-gutter);
   --rail: clamp(100px, 15svh, 170px);
@@ -12,7 +12,7 @@
   top: 0;
   z-index: 3;
   background: var(--background);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--rule);
 }
 .brand, .display {
   font: 900 1em/.88 var(--font-display);
@@ -47,7 +47,7 @@
   height: calc(100svh - var(--bar));
   display: grid;
   grid-template-rows: 3.5rem 1fr var(--rail);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--rule);
 }
 .coordinates {
   display: flex;
@@ -67,7 +67,7 @@
 .guide, .horizontal, .registration { position: absolute; pointer-events: none; }
 .guide { left: 68%; top: -3.5rem; bottom: 0; border-left: 2px solid var(--rule); }
 .horizontal { inset: 0; border-bottom: 2px solid var(--rule); }
-.registration { overflow: clip; width: min(18vw, 29svh); left: 84%; top: 34%; transform: translate(-50%, -50%); color: var(--accent); }
+.registration { overflow: clip; width: min(18vw, 29svh); left: 84%; top: 34%; transform: translate(-50%, -50%); color: var(--secondary); }
 .registration svg { stroke-width: 2.5; }
 .headline-frame {
   width: 100%;
@@ -96,7 +96,7 @@
 .rail {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--rule);
 }
 .rail p {
   align-self: center;
@@ -182,7 +182,7 @@
   isolation: isolate;
   overflow: clip;
   padding: clamp(44px, 5vw, 104px) var(--pad);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--rule);
 }
 .index-line { display: flex; align-items: center; gap: 2rem; }
 .index-line i, .axis { height: 2px; background: currentColor; }
@@ -201,17 +201,21 @@
   color: transparent;
   -webkit-text-stroke: .018em var(--ink);
 }
-.process { border-bottom: 1px solid; }
+.process { border-bottom: 1px solid var(--rule); }
+.process p, .problem p:last-child, .rail p { color: var(--secondary); }
+#system .axis, .index-line i { background: var(--rule); }
+#impact { background: var(--ink); color: var(--background); }
+#join .index-line i { background: currentColor; }
 .process > div { position: relative; padding: 2vw; }
 .process > div:first-child { padding-left: 0; }
-.process i, .panels i { position: absolute; top: 0; bottom: 0; width: 2px; background: currentColor; transform-origin: top; }
+.process i, .panels i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rule); transform-origin: top; }
 .process i { right: 0; }
 .process > div:last-child i { display: none; }
 .process h3, .role-link strong { font: 600 clamp(22px, 3vw, 60px)/1.15 var(--font-sans); letter-spacing: -.055em; }
 .process h3 { margin: 1.6em 0 .4em; }
 .process p { max-width: 38ch; }
 .wash, .ink-panel { position: absolute; inset: 0; z-index: -1; background: var(--surface); }
-.panels { display: grid; grid-template-columns: repeat(2, 1fr); position: relative; border-block: 2px solid; }
+.panels { display: grid; grid-template-columns: repeat(2, 1fr); position: relative; border-block: 2px solid var(--rule); }
 .panels i { left: 50%; }
 .role-link { display: flex; align-items: center; justify-content: space-between; padding: 3vw 2vw; }
 .role-link strong { display: block; margin-top: .7em; }
@@ -219,16 +223,16 @@
 .ledger { display: grid; grid-template-columns: 1fr 2fr; align-items: center; border-top: 2px solid; padding-top: 3vw; }
 .ledger svg { width: clamp(54px, 9vw, 160px); stroke: var(--accent); fill: none; stroke-width: 1.5; }
 #join h2 { font-size: min(15vw, 21svh, 21rem); }
-#join { padding-block: clamp(36px, 4svh, 72px); background: var(--accent); color: var(--background); }
-.ink-panel { background: var(--ink); transform-origin: right; }
+#join { padding-block: clamp(36px, 4svh, 72px); background: var(--accent); color: var(--on-accent); }
+.ink-panel { background: var(--surface); transform-origin: right; }
 #join .action {
   width: 100%;
   font-size: clamp(20px, 2.6vw, 56px);
   padding: .8em;
-  color: var(--ink);
+  color: var(--on-highlight);
   background: var(--highlight);
 }
-#join .action:hover, #join .action:focus-visible { background: var(--background); }
+#join .action:hover, #join .action:focus-visible { background: var(--ink); }
 #join svg { width: 1.5em; height: 1.5em; }
 .landing footer {
   display: flex;
@@ -236,8 +240,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 2rem var(--pad);
-  background: var(--ink);
-  color: var(--background);
+  background: var(--background);
+  color: var(--ink);
 }
 .landing footer .axis { width: 100%; background: var(--highlight); margin-bottom: 2rem; }
 .landing footer a { display: flex; gap: .75rem; align-items: center; min-height: 48px; }
