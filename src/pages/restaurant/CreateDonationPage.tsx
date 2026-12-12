@@ -262,6 +262,7 @@ export function CreateDonationPage() {
               <label htmlFor="description" className="block text-sm font-semibold text-forest">
                 Description and packaging *
               </label>
+              <p className="text-sm">Food details are public to NGOs. Keep addresses, contact information and pickup instructions out of them.</p>
               <Textarea
                 id="description"
                 rows={3}

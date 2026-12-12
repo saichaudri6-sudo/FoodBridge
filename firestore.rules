@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function validProfile(d) {
+        let fields = ['uid', 'name', 'email', 'role', 'phone', 'address',
+                      'latitude', 'longitude', 'capacity', 'serviceArea', 'verified'];
+        return d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+          && d.uid == uid
+          && d.email is string && d.email == request.auth.token.email
+          && d.name is string && d.name.matches('.*[^ ].*')
+          && d.address is string && d.address.matches('.*[^ ].*')
+          && d.phone is string && d.phone.matches('^[+][1-9][0-9]{1,14}$')
+          && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
+          && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
+          && d.verified == false
+          && ((d.role == 'restaurant' && d.capacity == null && d.serviceArea == null)
+            || (d.role == 'ngo' && d.capacity is int && d.capacity > 0
+                && d.serviceArea is number && d.serviceArea >= 0.01));
+      }
+
+      allow get: if owner();
+      allow create: if owner() && validProfile(request.resource.data);
+      allow list, update, delete: if false;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function role(name) {
+      return request.auth != null && profile().uid == request.auth.uid && profile().role == name;
+    }
+    function owner(d) {
+      return role('restaurant') && d.restaurantId == request.auth.uid;
+    }
+    function open(d) {
+      return d.pickupEnd > request.time && d.bestBefore > request.time;
+    }
+    function available(d) {
+      return d.status == 'available' && d.claimedBy == null && d.claimedAt == null;
+    }
+    function claimed(d) {
+      return d.status in ['claimed','picked_up'] && d.claimedBy is string &&
+        d.claimedBy.size() > 0 && d.claimedAt is timestamp;
+    }
+    function filled(s) {
+      return s is string && s.matches('(?s).*\\S.*');
+    }
+    function allergens(a) {
+      return a is list && a.size() <= 16
+        && (a.size() <= 0 || filled(a[0]))
+        && (a.size() <= 1 || filled(a[1]))
+        && (a.size() <= 2 || filled(a[2]))
+        && (a.size() <= 3 || filled(a[3]))
+        && (a.size() <= 4 || filled(a[4]))
+        && (a.size() <= 5 || filled(a[5]))
+        && (a.size() <= 6 || filled(a[6]))
+        && (a.size() <= 7 || filled(a[7]))
+        && (a.size() <= 8 || filled(a[8]))
+        && (a.size() <= 9 || filled(a[9]))
+        && (a.size() <= 10 || filled(a[10]))
+        && (a.size() <= 11 || filled(a[11]))
+        && (a.size() <= 12 || filled(a[12]))
+        && (a.size() <= 13 || filled(a[13]))
+        && (a.size() <= 14 || filled(a[14]))
+        && (a.size() <= 15 || filled(a[15]));
+    }
+    function valid(d) {
+      return d.keys().hasOnly(['schema','restaurantId','restaurantName','foodName','description',
+        'category','quantity','quantityUnit','isVegetarian','allergens','preparedAt','bestBefore',
+        'pickupStart','pickupEnd','approximateLatitude','approximateLongitude','status',
+        'claimedBy','claimedAt','createdAt','updatedAt']) &&
+        d.schema == 2 && filled(d.restaurantName) && filled(d.foodName) && filled(d.description) &&
+        filled(d.category) && d.isVegetarian is bool && allergens(d.allergens) &&
+        d.quantity is number && d.quantity > 0 && d.quantity <= 9007199254740991 &&
+        (d.quantityUnit == 'kg' || (d.quantityUnit in ['servings','packets'] &&
+          d.quantity is int && d.quantity <= 9007199254740991)) &&
+        d.preparedAt is timestamp && d.pickupStart is timestamp && d.pickupEnd is timestamp &&
+        d.bestBefore is timestamp && d.preparedAt <= request.time && d.preparedAt <= d.pickupStart &&
+        d.pickupStart < d.pickupEnd && d.pickupEnd <= d.bestBefore && open(d);
+    }
+    function paired(id,d) {
+      let p = getAfter(/databases/$(database)/documents/privatePickups/$(id)).data;
+      return d.updatedAt == request.time && p.updatedAt == request.time &&
+        p.restaurantId == d.restaurantId &&
+        d.approximateLatitude == math.floor(p.latitude * 100 + 0.5) / 100.0 &&
+        d.approximateLongitude == math.floor(p.longitude * 100 + 0.5) / 100.0;
+    }
+    function eligible(d) {
+      let p = profile();
+      return filled(p.name) && p.latitude is number && p.latitude >= -90 && p.latitude <= 90 &&
+        p.longitude is number && p.longitude >= -180 && p.longitude <= 180 &&
+        (p.capacity == null || (p.capacity is number && p.capacity > 0 &&
+          (d.quantityUnit != 'servings' || d.quantity <= p.capacity))) &&
+        (p.serviceArea == null || (p.serviceArea is number && p.serviceArea > 0 &&
+          latlng.value(p.latitude,p.longitude).distance(
+            latlng.value(d.approximateLatitude,d.approximateLongitude)) <= p.serviceArea * 1000));
+    }
+    function transition(id,a,b) {
+      let changed = b.diff(a).affectedKeys();
+      return a.schema == 2 && open(a) && (
+        (available(a) && role('ngo') && eligible(a) &&
+          changed.hasOnly(['status','claimedBy','claimedAt']) && b.status == 'claimed' &&
+          b.claimedBy == request.auth.uid && b.claimedAt == request.time) ||
+        (owner(a) && (
+          (changed.hasOnly(['status']) && (
+            (available(a) && b.status == 'cancelled') ||
+            (claimed(a) && a.status == 'claimed' && request.time >= a.pickupStart && b.status == 'picked_up')
+          )) ||
+          (available(a) && available(b) && !changed.hasAny(['restaurantId','restaurantName','createdAt']) &&
+            valid(b) && paired(id,b))
+        ))
+      );
+    }
+    match /listings/{id} {
+      allow read: if resource.data.schema == 2 && (owner(resource.data) ||
+        (role('ngo') && (resource.data.status == 'available' || resource.data.claimedBy == request.auth.uid)));
+      allow create: if owner(request.resource.data) && request.resource.data.restaurantName == profile().name &&
+        request.resource.data.createdAt == request.time && available(request.resource.data) &&
+        valid(request.resource.data) && paired(id,request.resource.data);
+      allow update: if transition(id,resource.data,request.resource.data);
+    }
+    function pickupWrite(id,p) {
+      let d = getAfter(/databases/$(database)/documents/listings/$(id)).data;
+      return owner(p) && d.schema == 2 && d.restaurantId == p.restaurantId && available(d) &&
+        d.updatedAt == request.time && p.updatedAt == request.time &&
+        p.keys().hasOnly(['restaurantId','pickupAddress','latitude','longitude','updatedAt']) &&
+        filled(p.pickupAddress) && p.latitude is number && p.latitude >= -90 && p.latitude <= 90 &&
+        p.longitude is number && p.longitude >= -180 && p.longitude <= 180;
+    }
+    function winner(id) {
+      let d = get(/databases/$(database)/documents/listings/$(id)).data;
+      return role('ngo') && d.schema == 2 && claimed(d) && d.claimedBy == request.auth.uid &&
+        d.restaurantId == resource.data.restaurantId;
+    }
+    match /privatePickups/{id} {
+      allow get: if owner(resource.data) || winner(id);
+      allow create: if pickupWrite(id,request.resource.data);
+      allow update: if owner(resource.data) && pickupWrite(id,request.resource.data) &&
+        (request.resource.data.pickupAddress == resource.data.pickupAddress ||
+          request.resource.data.latitude != resource.data.latitude ||
+          request.resource.data.longitude != resource.data.longitude);
+    }
+  }
+}

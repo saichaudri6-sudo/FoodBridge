@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Clock, MapPin } from 'lucide-react'
 import { Button, Input, SectionLabel, Select, StatusBadge } from '../../components/ui'
-import type { FoodListing } from '../../types/contracts'
+import type { DiscoveryListing, FoodListing } from '../../types/contracts'
 import type { NgoService } from './adapter'
 import { deadline, defaults, eligible, filterMatches, type Filters, type Match, type Organisation } from './matching'
 
@@ -14,17 +14,17 @@ function when(iso: string) {
   return Number.isFinite(time) ? formatter.format(time) : 'Time unavailable'
 }
 
-export function PickupWindow({ item }: { item: FoodListing }) {
+export function PickupWindow({ item }: { item: DiscoveryListing | FoodListing }) {
   return <p className="ngo-line"><Clock size={16} aria-hidden />
     <span>Pickup {when(item.pickupStart)} – {when(item.pickupEnd)}</span>
   </p>
 }
 
-function Details({ item, ownClaim = false }: { item: FoodListing, ownClaim?: boolean }) {
+function Details({ item, ownClaim = false }: { item: DiscoveryListing | FoodListing, ownClaim?: boolean }) {
   return (
     <div className="ngo-details">
       <PickupWindow item={item} />
-      <p className="ngo-line"><MapPin size={16} aria-hidden />{ownClaim ? item.pickupAddress || 'Address unavailable' : 'Exact address available after claiming.'}</p>
+      <p className="ngo-line"><MapPin size={16} aria-hidden />{ownClaim && 'pickupAddress' in item ? item.pickupAddress : 'Exact address available after claiming.'}</p>
       <dl>
         <div><dt>Prepared</dt><dd>{when(item.preparedAt)}</dd></div>
         <div><dt>Best before</dt><dd>{when(item.bestBefore)}</dd></div>
@@ -44,7 +44,7 @@ export function ClaimList({ items, now, compact = false }: { items: FoodListing[
     return (
       <article key={item.id} className={compact ? 'ngo-brief' : 'ngo-record'}>
         <div>
-          <StatusBadge status={item.status} />
+          <StatusBadge status={!completed && deadline(item) <= now ? 'expired' : item.status} />
           <h3>{item.foodName}</h3>
           <p>{item.restaurantName} · {item.quantity} {item.quantityUnit}</p>
           {!completed && <p className="ngo-next">{next}</p>}
@@ -56,7 +56,7 @@ export function ClaimList({ items, now, compact = false }: { items: FoodListing[
 }
 
 function Confirmation({ item, busy, unavailable, close, confirm, demo }: {
-  item: FoodListing
+  item: DiscoveryListing
   busy: boolean
   unavailable: boolean
   close: () => void
@@ -94,7 +94,7 @@ export function Discover({ matches, org, service, refresh, offline, demo }: {
   demo: boolean
 }) {
   const [filters, setFilters] = useState<Filters>(defaults)
-  const [selected, setSelected] = useState<FoodListing | null>(null)
+  const [selected, setSelected] = useState<DiscoveryListing | null>(null)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
   const [feedback, setFeedback] = useState<{ message: string, success: boolean } | null>(null)
@@ -108,7 +108,7 @@ export function Discover({ matches, org, service, refresh, offline, demo }: {
   const results = filterMatches(offers, filters)
   const current = offers.find(({ item }) => item.id === selected?.id)?.item
   const unavailable = offline || !current || !selected ||
-    (Object.keys(selected) as (keyof FoodListing)[]).some(key =>
+    (Object.keys(selected) as (keyof DiscoveryListing)[]).some(key =>
       key === 'allergens' ? current.allergens.join('\n') !== selected.allergens.join('\n') : current[key] !== selected[key]
     )
 

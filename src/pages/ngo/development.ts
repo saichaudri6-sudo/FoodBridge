@@ -14,10 +14,11 @@ export function developmentService(org: Organisation): NgoService {
   return {
     async getAvailableListings() {
       // Only synthetic fixtures use this preview. Live redaction belongs on the server.
-      return (await read()).filter(item => item.status === 'available').map(item => ({
-        ...item, pickupAddress: '',
-        latitude: Number(item.latitude.toFixed(2)), longitude: Number(item.longitude.toFixed(2)),
-      }))
+      return (await read()).filter(item => item.status === 'available').map(item => {
+        const { pickupAddress, latitude, longitude, ...offer } = item
+        void pickupAddress
+        return { ...offer, approximateLatitude: Number(latitude.toFixed(2)), approximateLongitude: Number(longitude.toFixed(2)) }
+      })
     },
     async getClaimedListings() {
       return (await read()).filter(item => item.claimedBy === org.uid)

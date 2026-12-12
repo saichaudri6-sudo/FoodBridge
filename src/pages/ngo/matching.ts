@@ -1,10 +1,10 @@
 import { deadline, validQuantity } from '../../utils/listingValidation.ts'
 export { deadline }
-import type { FoodListing, UserProfile } from '../../types/contracts'
+import type { DiscoveryListing, FoodListing, UserProfile } from '../../types/contracts'
 
 type Coordinates = Pick<UserProfile, 'latitude' | 'longitude'>
 export type Organisation = Pick<UserProfile, 'uid' | 'latitude' | 'longitude' | 'capacity' | 'serviceArea'>
-export type Match = { item: FoodListing, km: number }
+export type Match = { item: DiscoveryListing, km: number }
 export type Filters = {
   search: string
   category: string
@@ -29,14 +29,14 @@ export function distanceKm(a: Coordinates, b: Coordinates) {
   return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, h)))
 }
 
-export function eligible(items: FoodListing[], org: Organisation, now: number): Match[] {
-  const matches: Match[] = []
+export function eligible<T extends FoodListing | DiscoveryListing>(items: T[], org: Organisation, now: number) {
+  const matches: { item: T, km: number }[] = []
   for (const item of items) {
     if (item.status !== 'available' || item.claimedBy !== null || item.claimedAt !== null) continue
     if (!validQuantity(item.quantity, item.quantityUnit)) continue
     const start = Date.parse(item.pickupStart)
     if (!(Date.parse(item.preparedAt) <= Math.min(start, now) && Math.max(start, now) < deadline(item))) continue
-    const km = distanceKm(org, item)
+    const km = distanceKm(org, 'approximateLatitude' in item ? { latitude: item.approximateLatitude, longitude: item.approximateLongitude } : item)
     if (km === null || (org.serviceArea !== null && !(km <= org.serviceArea))) continue
     if (item.quantityUnit === 'servings' && org.capacity !== null && !(item.quantity <= org.capacity)) continue
     matches.push({ item, km })

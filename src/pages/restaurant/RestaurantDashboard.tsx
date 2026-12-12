@@ -27,20 +27,35 @@ export function RestaurantDashboard() {
 
   useEffect(() => {
     let cancelled = false
-    service.getRestaurantListings()
-      .then(items => {
-        if (cancelled) return
-        setListings(items.filter(item => item.restaurantId === profile.uid))
-        setError(null)
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setError(err instanceof Error ? err.message : 'Failed to load dashboard data.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    let sequence = 0
+    function refresh() {
+      const request = ++sequence
+      void service.getRestaurantListings()
+        .then(items => {
+          if (cancelled || request !== sequence) return
+          setListings(items.filter(item => item.restaurantId === profile.uid))
+          setError(null)
+        })
+        .catch((err: unknown) => {
+          if (cancelled || request !== sequence) return
+          setError(err instanceof Error ? err.message : 'Failed to load dashboard data.')
+        })
+        .finally(() => {
+          if (!cancelled && request === sequence) setLoading(false)
+        })
+    }
+    refresh()
+    let poll: number | undefined
+    const stop = service.watchChanges?.(refresh, () => {
+      if (cancelled || poll !== undefined) return
+      setError('Live updates interrupted. Retrying every 30 seconds.')
+      poll = window.setInterval(() => { if (!document.hidden) refresh() }, 30000)
+    })
+    window.addEventListener('focus', refresh)
     return () => {
+      stop?.()
+      window.clearInterval(poll)
+      window.removeEventListener('focus', refresh)
       cancelled = true
     }
   }, [service, profile.uid])

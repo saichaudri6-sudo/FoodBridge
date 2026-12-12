@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { Button, SectionLabel, StatusBadge } from '../../components/ui'
-import type { FoodListing } from '../../types/contracts'
+import type { DiscoveryListing, FoodListing } from '../../types/contracts'
 import { useSession } from '../auth/session'
 import { connect, type NgoService } from './adapter'
 import { collections, deadline, defaults, eligible, filterMatches, validPoint, type Organisation } from './matching'
@@ -41,7 +41,7 @@ export default function NgoPage({ view }: { view: View }) {
 
 // Presentational entry for isolated component tests. Only NgoPage is routed.
 export function NgoWorkspace({ org, service, demo, view }: Connection & { view: View }) {
-  const [snapshot, setSnapshot] = useState<{ offers: FoodListing[], claims: FoodListing[] } | null>(null)
+  const [snapshot, setSnapshot] = useState<{ offers: DiscoveryListing[], claims: FoodListing[] } | null>(null)
   const [error, setError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [now, setNow] = useState(Date.now)
@@ -70,15 +70,24 @@ export function NgoWorkspace({ org, service, demo, view }: Connection & { view: 
   useEffect(() => {
     const initial = window.setTimeout(refresh, 0)
     const update = () => { if (!document.hidden) void refresh() }
-    const poll = window.setInterval(update, 30000)
+    let poll: number | undefined
+    function startPolling() {
+      poll ??= window.setInterval(update, 30000)
+    }
+    const stop = service.watchChanges?.(update, () => {
+      setError(true)
+      startPolling()
+    })
+    if (!stop) startPolling()
     window.addEventListener('focus', update)
     return () => {
+      stop?.()
       invalidate()
       window.clearTimeout(initial)
       window.clearInterval(poll)
       window.removeEventListener('focus', update)
     }
-  }, [refresh, invalidate])
+  }, [refresh, invalidate, service])
 
   useEffect(() => {
     if (!snapshot) return
@@ -89,11 +98,12 @@ export function NgoWorkspace({ org, service, demo, view }: Connection & { view: 
     return () => window.clearTimeout(timer)
   }, [snapshot, now])
 
-  const { active, completed, totals } = collections(snapshot?.claims ?? [], org.uid)
+  const { active: claims, completed, totals } = collections(snapshot?.claims ?? [], org.uid)
   const matches = eligible(snapshot?.offers ?? [], org, now)
   const nearby = filterMatches(matches, defaults).slice(0, 3)
-  const open = active.filter(item => deadline(item) > now)
-  const upcoming = open.filter(item => Date.parse(item.pickupStart) > now)
+  const active = claims.filter(item => deadline(item) > now)
+  const missed = claims.filter(item => deadline(item) <= now)
+  const upcoming = active.filter(item => Date.parse(item.pickupStart) > now)
   const canLocate = validPoint(org)
 
   return (
@@ -133,7 +143,7 @@ export function NgoWorkspace({ org, service, demo, view }: Connection & { view: 
           <section>
             <h2>Active claims <span>{active.length}</span></h2>
             <p>{upcoming.length} upcoming {upcoming.length === 1 ? 'collection' : 'collections'}</p>
-            <ClaimList items={(open.length ? open : active).slice(0, 3)} now={now} compact />
+            <ClaimList items={active.slice(0, 3)} now={now} compact />
             <Link className="quiet-link" to="/ngo/claims">My claims <ArrowUpRight aria-hidden /></Link>
             <h2>Collection history</h2>
             {completed.slice(0, 2).map(item => <article className="ngo-brief" key={item.id}>
@@ -151,6 +161,9 @@ export function NgoWorkspace({ org, service, demo, view }: Connection & { view: 
           <ClaimList items={active} now={now} />
           <Link className="quiet-link" to="/ngo/discover">Discover food <ArrowUpRight aria-hidden /></Link>
         </section>
+        {missed.length > 0 && <section><h2>Closed pickup windows</h2>
+          <ClaimList items={missed} now={now} />
+        </section>}
         <section><h2>Collection history <span>{completed.length}</span></h2>
           {completed.length ? <ClaimList items={completed} now={now} /> : <p>No collections confirmed yet.</p>}
         </section>
