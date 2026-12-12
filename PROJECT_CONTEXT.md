@@ -57,13 +57,13 @@ Registration excludes uid and verified. ListingInput excludes identity, restaura
 
 ## Security
 
-Preview routes are public. Before connecting private data, Member 1 must replace both preview props with observed loading, signed-out or authenticated profile state and remove the preview bypass. Handle missing profiles without granting access. Client redirects only assist navigation.
+Phase 3 removes the preview bypass. With no session service, only workspace navigation and an unavailable notice are public. Feature outlets require an observed session with a matching profile and role. Client redirects only assist navigation. See [authentication handoff](docs/auth-integration.md).
 
 Member 2 must enforce authentication, role, ownership, field allowlists and valid transitions in rules or trusted services. Prevent self-verification and role escalation. Check availability and deadlines against trusted time inside atomic claims. Test concurrent claims and unauthorized reads and writes. Limit contact and precise address disclosure to authorized users. Never store passwords in profiles or log credentials. Keep privileged keys off the client, including VITE_ variables.
 
 ## Design
 
-Phase 2 replaces the directory at / with the landing page. Registration links can pass ?role=restaurant or ?role=ngo as a form preference only. Registration remains a placeholder.
+Phase 2 replaces the directory at / with the landing page. Registration links can pass ?role=restaurant or ?role=ngo as a form preference only. Registration validates role and account information. Account creation requires the session adapter.
 
 Use src/styles/theme.css for semantic variables and Tailwind aliases. Light mode uses Alabaster #F6F7F4, Forest Pine #122620, Vibrant Moss #2A7B5C, Sunlit Ochre #E8A838 and Sage Mist #E2ECE7. The landing page transitions between light and dark sections as the reader scrolls. There is no manual theme switch. Preserve forest, ivory, herb, line, surface, gutter, panel radius and panel shadow aliases.
 
@@ -73,6 +73,6 @@ Import Button, Input, Select, Textarea, StatusBadge, SectionLabel, GridContainer
 
 ## Collaboration and definition of done
 
-Read AGENTS.md first. Branch from the agreed integration base into feature/<scope>. Member 1 works on feature/app-shell. Never push directly to main. Obtain explicit user approval before pushing or merging. Review changes with affected owners via pull request. Member 1 coordinates integration. Avoid unrelated edits, secrets and unjustified dependencies.
+Read AGENTS.md first. Branch from the agreed integration base into feature/<scope>. Member 1 works on feature/auth-shell for Phase 3. Never push directly to main. Obtain explicit user approval before pushing or merging. Review changes with affected owners via pull request. Member 1 coordinates integration. Avoid unrelated edits, secrets and unjustified dependencies.
 
 Run npm ci on a fresh checkout and npm run dev locally. Before handoff run npm run build and npm run lint, verify affected routes on mobile and desktop, check keyboard access, document contract changes and report blockers. Connected features also require loading, empty and error states, role checks and real service testing. The MVP is complete when the full journey works across two accounts, concurrent claims have one winner and impact counts each pickup once.

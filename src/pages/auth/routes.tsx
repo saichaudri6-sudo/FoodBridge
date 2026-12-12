@@ -1,6 +1,6 @@
-﻿import { Placeholder } from '../../components/shared/Placeholder'
+﻿import { Login, Register } from './AccountPages'
 
 export const authRoutes = [
-  { path: 'login', element: <Placeholder title="Log in" /> },
-  { path: 'register', element: <Placeholder title="Register" /> },
+  { path: 'login', element: <Login /> },
+  { path: 'register', element: <Register /> },
 ]
