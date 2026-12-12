@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/max'
 import { Input } from '../../components/ui'
@@ -20,11 +20,12 @@ function internationalNumber(raw: string, country: CountryCode) {
     ? phone.number : ''
 }
 
-export default function PhoneField() {
-  const [selected, select] = useState(countries.find(item => item.code === 'IN')!)
+export default function PhoneField({ initialValue = '' }: { initialValue?: string }) {
+  const [initial] = useState(() => parsePhoneNumberFromString(initialValue, 'IN'))
+  const [selected, select] = useState(countries.find(item => item.code === (initial?.country ?? 'IN'))!)
   const [query, search] = useState('')
   const [index, setIndex] = useState(0)
-  const [raw, setRaw] = useState('')
+  const [raw, setRaw] = useState(initial?.formatNational() ?? initialValue)
   const [touched, setTouched] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
