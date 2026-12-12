@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { Button, SectionLabel, StatusBadge } from '../../components/ui'
 import type { FoodListing } from '../../types/contracts'
-import { sessionService } from '../auth/session'
+import { useSession } from '../auth/session'
 import { connect, type NgoService } from './adapter'
 import { collections, deadline, defaults, eligible, filterMatches, validPoint, type Organisation } from './matching'
 import { ClaimList, Discover, PickupWindow } from './Listings'
@@ -14,14 +14,13 @@ type Connection = { org: Organisation, service: NgoService, demo: boolean }
 const titles = { overview: 'Overview', discover: 'Discover food', claims: 'My claims' }
 
 export default function NgoPage({ view }: { view: View }) {
+  const { profile: org } = useSession()
   const [connection, setConnection] = useState<Connection | null>(null)
   const [error, setError] = useState('')
   const [attempt, retry] = useState(0)
   useEffect(() => {
     let active = true
     async function load() {
-      const org = await sessionService?.getUserProfile()
-      if (!active) return
       if (!org || org.role !== 'ngo' || !org.uid) throw new Error()
       const { service, demo } = await connect(org)
       if (!active) return
@@ -30,13 +29,13 @@ export default function NgoPage({ view }: { view: View }) {
     }
     load().catch(() => { if (active) setError('Could not load your NGO workspace.') })
     return () => { active = false }
-  }, [attempt])
+  }, [attempt, org])
 
   if (error) return <div role="alert">{error} <Button variant="secondary" onClick={() => {
     setError('')
     retry(n => n + 1)
   }}>Retry</Button></div>
-  if (!connection) return <p role="status">Loading NGO profile…</p>
+  if (!connection || connection.org !== org) return <p role="status">Loading NGO profile…</p>
   return <NgoWorkspace {...connection} view={view} />
 }
 

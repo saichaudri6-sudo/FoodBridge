@@ -13,7 +13,11 @@ export function developmentService(org: Organisation): NgoService {
   }
   return {
     async getAvailableListings() {
-      return (await read()).filter(item => item.status === 'available')
+      // Only synthetic fixtures use this preview. Live redaction belongs on the server.
+      return (await read()).filter(item => item.status === 'available').map(item => ({
+        ...item, pickupAddress: '',
+        latitude: Number(item.latitude.toFixed(2)), longitude: Number(item.longitude.toFixed(2)),
+      }))
     },
     async getClaimedListings() {
       return (await read()).filter(item => item.claimedBy === org.uid)

@@ -1,8 +1,10 @@
+import type { RestaurantService } from './adapter'
+import { deadline } from '../../utils/listingValidation.ts'
 import type { FoodListing, UserProfile } from '../../types/contracts'
 import type { ListingInput } from '../../services/contracts'
 
 // Mock authenticated restaurant profile (replace with Member 2's AuthService when ready)
-let mockRestaurantProfile: UserProfile = {
+const mockRestaurantProfile: UserProfile = {
   uid: 'rest_vileparle_01',
   name: 'Saffron Spice Kitchen',
   email: 'kitchen@saffronspice.in',
@@ -19,7 +21,7 @@ let mockRestaurantProfile: UserProfile = {
 const now = Date.now()
 const minsFromNow = (mins: number) => new Date(now + mins * 60_000).toISOString()
 
-let mockListings: FoodListing[] = [
+const fixtures: FoodListing[] = [
   {
     id: 'lst_101',
     restaurantId: mockRestaurantProfile.uid,
@@ -93,83 +95,84 @@ let mockListings: FoodListing[] = [
 
 const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// Automatically mark overdue 'available' items as 'expired' on read
-function syncExpirations() {
-  const currentIso = new Date().toISOString()
-  mockListings = mockListings.map((item) =>
-    item.status === 'available' && item.bestBefore <= currentIso
-      ? { ...item, status: 'expired' }
-      : item
-  )
+function store(profile: UserProfile, mockListings: FoodListing[]): RestaurantService {
+  function syncExpirations() {
+    const now = Date.now()
+    mockListings = mockListings.map(item =>
+      item.status === 'available' && !(deadline(item) > now) ? { ...item, status: 'expired' } : item
+    )
+  }
+
+  return {
+    async getRestaurantListings(): Promise<FoodListing[]> {
+      await delay(200)
+      syncExpirations()
+      return mockListings.map((item) => ({ ...item, allergens: [...item.allergens] }))
+    },
+
+    async createFoodListing(input: ListingInput): Promise<FoodListing> {
+      await delay(300)
+      const created: FoodListing = {
+        ...input,
+        id: crypto.randomUUID(),
+        restaurantId: profile.uid,
+        restaurantName: profile.name,
+        status: 'available',
+        claimedBy: null,
+        claimedAt: null,
+        createdAt: new Date().toISOString(),
+      }
+      mockListings = [created, ...mockListings]
+      return { ...created }
+    },
+
+    async updateFoodListing(id: string, patch: Partial<ListingInput>): Promise<FoodListing> {
+      await delay(250)
+      syncExpirations()
+      const target = mockListings.find((item) => item.id === id)
+      if (!target) throw new Error('Listing not found.')
+      if (target.status !== 'available') {
+        throw new Error('Only available listings can be edited.')
+      }
+      const updated: FoodListing = { ...target, ...patch }
+      mockListings = mockListings.map((item) => (item.id === id ? updated : item))
+      return { ...updated }
+    },
+
+    async cancelFoodListing(id: string): Promise<FoodListing> {
+      await delay(250)
+      syncExpirations()
+      const target = mockListings.find((item) => item.id === id)
+      if (!target) throw new Error('Listing not found.')
+      if (target.status !== 'available') {
+        throw new Error('Only available listings can be cancelled.')
+      }
+      const updated: FoodListing = { ...target, status: 'cancelled' }
+      mockListings = mockListings.map((item) => (item.id === id ? updated : item))
+      return { ...updated }
+    },
+
+    async markAsPickedUp(id: string): Promise<FoodListing> {
+      await delay(250)
+      syncExpirations()
+      const target = mockListings.find((item) => item.id === id)
+      if (!target) throw new Error('Listing not found.')
+      if (target.status !== 'claimed') {
+        throw new Error('Only claimed listings can be confirmed as picked up.')
+      }
+      const updated: FoodListing = { ...target, status: 'picked_up' }
+      mockListings = mockListings.map((item) => (item.id === id ? updated : item))
+      return { ...updated }
+    },
+  }
 }
 
-export const restaurantMockApi = {
-  async getProfile(): Promise<UserProfile> {
-    await delay(150)
-    return { ...mockRestaurantProfile }
-  },
+// Existing fixtures are confined to the NGO development adapter and matching tests.
+export const restaurantMockApi = store(mockRestaurantProfile, fixtures)
+const stores = new WeakMap<UserProfile, RestaurantService>()
 
-  async updateProfile(patch: Partial<Omit<UserProfile, 'uid' | 'role' | 'verified'>>): Promise<UserProfile> {
-    await delay(250)
-    mockRestaurantProfile = { ...mockRestaurantProfile, ...patch }
-    return { ...mockRestaurantProfile }
-  },
-
-  async getRestaurantListings(): Promise<FoodListing[]> {
-    await delay(200)
-    syncExpirations()
-    return mockListings.map((item) => ({ ...item, allergens: [...item.allergens] }))
-  },
-
-  async createFoodListing(input: ListingInput): Promise<FoodListing> {
-    await delay(300)
-    const created: FoodListing = {
-      ...input,
-      id: `lst_${Date.now()}`,
-      restaurantId: mockRestaurantProfile.uid,
-      restaurantName: mockRestaurantProfile.name,
-      status: 'available',
-      claimedBy: null,
-      claimedAt: null,
-      createdAt: new Date().toISOString(),
-    }
-    mockListings = [created, ...mockListings]
-    return { ...created }
-  },
-
-  async updateFoodListing(id: string, patch: Partial<ListingInput>): Promise<FoodListing> {
-    await delay(250)
-    const target = mockListings.find((item) => item.id === id)
-    if (!target) throw new Error('Listing not found.')
-    if (target.status !== 'available') {
-      throw new Error('Only available listings can be edited.')
-    }
-    const updated: FoodListing = { ...target, ...patch }
-    mockListings = mockListings.map((item) => (item.id === id ? updated : item))
-    return { ...updated }
-  },
-
-  async cancelFoodListing(id: string): Promise<FoodListing> {
-    await delay(250)
-    const target = mockListings.find((item) => item.id === id)
-    if (!target) throw new Error('Listing not found.')
-    if (target.status !== 'available') {
-      throw new Error('Only available listings can be cancelled.')
-    }
-    const updated: FoodListing = { ...target, status: 'cancelled' }
-    mockListings = mockListings.map((item) => (item.id === id ? updated : item))
-    return { ...updated }
-  },
-
-  async markAsPickedUp(id: string): Promise<FoodListing> {
-    await delay(250)
-    const target = mockListings.find((item) => item.id === id)
-    if (!target) throw new Error('Listing not found.')
-    if (target.status !== 'claimed') {
-      throw new Error('Only claimed listings can be confirmed as picked up.')
-    }
-    const updated: FoodListing = { ...target, status: 'picked_up' }
-    mockListings = mockListings.map((item) => (item.id === id ? updated : item))
-    return { ...updated }
-  },
+export function developmentRestaurant(profile: UserProfile) {
+  const service = stores.get(profile) ?? store(profile, [])
+  stores.set(profile, service)
+  return service
 }

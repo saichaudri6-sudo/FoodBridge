@@ -1,17 +1,49 @@
-﻿# Phase 3 authentication handoff
+# Authentication and listing integration
 
-The public landing page is unchanged. The login and registration forms share the existing AuthService types. No credentials are saved locally. With sessionService set to null, valid form submissions stop before any service call. Workspace navigation renders without any feature outlet.
+This branch depends on Member 2's auth-only commit `b85e227`, cherry-picked from `feature/firebase-backend` onto `8a15d86`. No auth PR was open at review time. Coordinate that change with Member 2 before merging and reconcile the duplicate commit if it lands separately. No listing implementation or security rules are included.
 
-## Member 2
+## Local setup
 
-1. Export an authenticated service implementing [AuthService](../src/services/contracts.ts). Keep Firebase initialization and persistence in the backend module. Restore the session on refresh and clear it on logout.
-2. Provide a subscription compatible with [SessionService](../src/pages/auth/session.ts). Emit the initial uid or null after restoration, then each sign-in, account change and sign-out. Report observer failures and return an unsubscribe function. Reattach on retry. The observer drives redirects, so successful login and registration must establish a session and logout must emit null.
-3. Ensure getUserProfile() returns the current user's complete profile, including the matching uid and role. Coordinate registration writes with the observer so the initial profile read waits for creation. Reject failures and handle partial sign-ups. Missing or mismatched profiles block workspace access.
-4. Confirm the proposed NGO units of servings per pickup and kilometres. Restaurant capacity and serviceArea are null. Registration requires a validated E.164 phone number, confirmed coordinates and at least eight characters for new passwords. Validate the complete phone number and coordinate ranges on the server. The user can authorize device location or explicitly confirm a manual map pin. If both fail, registration stays blocked. Member 2 should confirm a supported recovery path before allowing registration without coordinates. Do not substitute zero coordinates. Confirm password policy and validation with Member 1.
-5. Enforce roles, immutable ownership and verification in Firebase rules. Test direct unauthorized reads and writes.
+1. Use Node 24, check out `feature/auth-integration` and run `npm ci`.
+2. At the repository root run `if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }` in PowerShell. Keep the local file private and untracked.
+3. Obtain the team's Firebase Web app settings from Member 2. Replace all six placeholders in `.env.local` with the matching values from that one app.
 
-## Member 1
+| Vite variable | Firebase web setting |
+| --- | --- |
+| VITE_FIREBASE_API_KEY | apiKey |
+| VITE_FIREBASE_AUTH_DOMAIN | authDomain |
+| VITE_FIREBASE_PROJECT_ID | projectId |
+| VITE_FIREBASE_STORAGE_BUCKET | storageBucket |
+| VITE_FIREBASE_MESSAGING_SENDER_ID | messagingSenderId |
+| VITE_FIREBASE_APP_ID | appId |
 
-Replace the null export in src/pages/auth/session.ts with the compatible service or a thin adapter. Keep the existing service signatures. The URL role only preselects a form option. SessionLayout controls loading, errors, cleanup and stale profile reads. RoleBoundary redirects signed-out visitors to login and mismatched roles to their own overview.
+4. Confirm Email/Password authentication, authorized local hostname, Firestore and user-profile rules with Member 2. Never use service account credentials or privileged keys in Vite variables.
+5. Leave both mock flags unset for live checks. Run `npm run dev` and restart after environment changes. Missing configuration keeps the landing page public and protected outlets closed. Syntactically valid but incorrect project settings may only fail during sign-in.
+6. Test registration and login with approved accounts for both roles. Verify reload, deep links, wrong-role redirects, logout across tabs, account switching, profile failure, retry and sign-out. Confirm failures never enter a workspace. Test with the team before enabling production access.
 
-After connection, test both roles on registration, sign-in, reload, direct deep links, wrong-role access, logout across tabs, profile read failure, retry and account switching. No successful backend flows have been tested yet.
+## Session and failures
+
+The session route lazily loads Member 2's authService. Its subscription emits the restored UID. getUserProfile waits for pending registration writes. SessionLayout rejects stale reads and missing or mismatched profiles. RoleBoundary forwards this profile and remounts child content on UID changes. NGO pages never fetch a second profile.
+
+A failed profile write triggers best-effort Auth account deletion and then sign-out if deletion fails. If cleanup fails, Member 2 must reconcile the partial account. A missing profile during login triggers sign-out. Other read failures block access and offer retry or sign-out. Rules must protect user documents, roles, verification and ownership. Test failures and concurrent sessions in a configured project.
+
+## Pending profile agreement (FB-02)
+
+Proposed only, pending Member 2 approval. Derive the caller from Auth and allow only the current restaurant's editable fields.
+
+```ts
+updateOwnProfile(input: Pick<UserProfile, 'name' | 'phone' | 'address' | 'latitude' | 'longitude'>): Promise<UserProfile>
+```
+
+Validate the complete replacement values, E.164 phone and coordinate ranges. Require confirmation of coordinates after address changes. Reject extra fields including uid, email, role, verified and ownership. Refresh the shared profile after a successful write. Profile editing stays read-only pending agreement.
+
+## Adapter handoff
+
+- `src/pages/restaurant/adapter.ts` needs createFoodListing, getRestaurantListings, updateFoodListing, cancelFoodListing and markAsPickedUp. Scope all operations to the authenticated owner.
+- `src/pages/ngo/adapter.ts` needs getAvailableListings, getClaimedListings and claimFoodListing. Return only the current NGO's claims and completed pickups, with claimedBy preserved. Enforce a single winner transactionally. Only the owning restaurant confirms handover.
+- Keep both live adapters disconnected until Member 2 confirms the privacy contract. Never send exact pickup addresses, precise coordinates or private contacts to unclaimed NGOs. UI masking alone cannot enforce privacy. Adapt matching.ts and Listings.tsx to the approved approximate discovery projection and fetch restricted pickup details only for authorized claims. No client-side rounding of live private data.
+- Validate deadlines using server time and the earlier of pickupEnd and bestBefore. Require preparedAt at or before now and pickupStart, pickupStart before pickupEnd, and pickupEnd at or before bestBefore. Reject invalid timestamps and closed windows. Require positive quantities and whole servings or packets, allowing fractional kg. Enforce status transitions and validate again transactionally.
+- Replace snapshot effects in RestaurantDashboard, DonationsHistoryPage and NgoPage with agreed subscriptions when available. Unsubscribe on identity or route changes and reject stale results. Restaurant timers update local deadlines only.
+- For authenticated development only, explicitly set `VITE_RESTAURANT_MOCK=true` or `VITE_NGO_MOCK=true` and restart. Restaurant sessions start empty. NGO discovery uses separate synthetic fixtures. Both reset on reload and cannot simulate end-to-end pickup. Neither is a fallback for live errors.
+
+Run `npm run build`, `npm run lint`, `node --test src/pages/ngo/matching.test.mjs` and `node --test src/pages/auth/integration.test.mjs`. These local checks do not verify Firebase persistence, authorization rules or concurrent claims.

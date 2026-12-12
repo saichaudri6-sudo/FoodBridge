@@ -4,7 +4,8 @@ import { AlertCircle, ArrowLeft, Eye, Send } from 'lucide-react'
 import type { ListingInput } from '../../services/contracts'
 import { Button, Divider, GridContainer, Input, SectionLabel, Select, Textarea } from '../../components/ui'
 import { LocationField, type Point } from '../auth/LocationField'
-import { restaurantMockApi } from './mockRestaurantService'
+import { useRestaurant } from './adapter'
+import { validateListing } from '../../utils/listingValidation'
 
 const CATEGORIES = [
   'Cooked Meals',
@@ -23,6 +24,7 @@ function toLocalInputValue(date: Date) {
 }
 
 export function CreateDonationPage() {
+  const { service, profile } = useRestaurant()
   const navigate = useNavigate()
   const now = new Date()
 
@@ -40,20 +42,13 @@ export function CreateDonationPage() {
   const [pickupEnd, setPickupEnd] = useState(() => toLocalInputValue(new Date(now.getTime() + 135 * 60_000)))
   const [bestBefore, setBestBefore] = useState(() => toLocalInputValue(new Date(now.getTime() + 240 * 60_000)))
 
-  const [pickupAddress, setPickupAddress] = useState('')
-  const [location, setLocation] = useState<Point | null>(null)
+  const [pickupAddress, setPickupAddress] = useState(profile.address)
+  const [location, setLocation] = useState<Point | null>({ latitude: profile.latitude, longitude: profile.longitude })
   const heading = useRef<HTMLHeadingElement>(null)
 
   const [errors, setErrors] = useState<string[]>([])
   const [isReviewing, setIsReviewing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    void restaurantMockApi.getProfile().then((prof) => {
-      setPickupAddress(current => current || prof.address)
-      setLocation(current => current ?? { latitude: prof.latitude, longitude: prof.longitude })
-    }).catch(() => setErrors(['Pickup defaults unavailable. Enter an address and select a location.']))
-  }, [])
 
   useEffect(() => {
     if (isReviewing || errors.length) heading.current?.focus()
@@ -80,9 +75,6 @@ export function CreateDonationPage() {
 
     if (!foodName.trim()) validationErrors.push('Food item name is required.')
     if (!description.trim()) validationErrors.push('Description and packaging details are required.')
-    if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
-      validationErrors.push('Quantity must be a positive number greater than 0.')
-    }
     if (!pickupAddress.trim()) validationErrors.push('Pickup address is required.')
     if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90 ||
         !Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180) {
@@ -94,25 +86,8 @@ export function CreateDonationPage() {
     const endDate = new Date(pickupEnd)
     const expiryDate = new Date(bestBefore)
 
-    if (
-      Number.isNaN(prepDate.getTime()) ||
-      Number.isNaN(startDate.getTime()) ||
-      Number.isNaN(endDate.getTime()) ||
-      Number.isNaN(expiryDate.getTime())
-    ) {
-      validationErrors.push('All preparation, pickup window, and best-before times must be valid.')
-    } else {
-      if (prepDate.getTime() > startDate.getTime()) {
-        validationErrors.push('Prepared time must be earlier than or equal to Pickup Start.')
-      }
-      if (startDate.getTime() >= endDate.getTime()) {
-        validationErrors.push('Pickup End must be strictly after Pickup Start.')
-      }
-      if (endDate.getTime() > expiryDate.getTime()) {
-        validationErrors.push('Best-Before time must be at or after Pickup End.')
-      }
-    }
-
+    const issue = validateListing({ quantity: parsedQty, quantityUnit, preparedAt, pickupStart, pickupEnd, bestBefore })
+    if (issue) validationErrors.push(issue)
     setErrors(validationErrors)
     if (validationErrors.length > 0) return null
 
@@ -152,7 +127,7 @@ export function CreateDonationPage() {
     setSubmitting(true)
     setErrors([])
     try {
-      await restaurantMockApi.createFoodListing(valid)
+      await service.createFoodListing(valid)
       navigate('/restaurant')
     } catch (err) {
       setErrors([err instanceof Error ? err.message : 'Failed to publish listing.'])
@@ -305,8 +280,8 @@ export function CreateDonationPage() {
               <Input
                 id="quantity"
                 type="number"
-                min="1"
-                step="any"
+                min={quantityUnit === 'kg' ? 0 : 1}
+                step={quantityUnit === 'kg' ? 'any' : 1}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 className="mt-1.5 w-full"
@@ -459,9 +434,9 @@ export function CreateDonationPage() {
 
           <h2>04 / Pickup location</h2>
           <label htmlFor="pickupAddress">Pickup address *
-            <Input id="pickupAddress" value={pickupAddress} onChange={e => setPickupAddress(e.target.value)} required />
+            <Input id="pickupAddress" value={pickupAddress} onChange={e => { setPickupAddress(e.target.value); setLocation(null) }} required />
           </label>
-          <LocationField value={location} onChange={setLocation} />
+          <LocationField key={pickupAddress} value={location} onChange={setLocation} />
 
           <div className="rest-actions">
             <Button

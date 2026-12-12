@@ -20,11 +20,11 @@ export function PickupWindow({ item }: { item: FoodListing }) {
   </p>
 }
 
-function Details({ item }: { item: FoodListing }) {
+function Details({ item, ownClaim = false }: { item: FoodListing, ownClaim?: boolean }) {
   return (
     <div className="ngo-details">
       <PickupWindow item={item} />
-      <p className="ngo-line"><MapPin size={16} aria-hidden />{item.pickupAddress || 'Address unavailable'}</p>
+      <p className="ngo-line"><MapPin size={16} aria-hidden />{ownClaim ? item.pickupAddress || 'Address unavailable' : 'Exact address available after claiming.'}</p>
       <dl>
         <div><dt>Prepared</dt><dd>{when(item.preparedAt)}</dd></div>
         <div><dt>Best before</dt><dd>{when(item.bestBefore)}</dd></div>
@@ -49,7 +49,7 @@ export function ClaimList({ items, now, compact = false }: { items: FoodListing[
           <p>{item.restaurantName} · {item.quantity} {item.quantityUnit}</p>
           {!completed && <p className="ngo-next">{next}</p>}
         </div>
-        {compact ? <PickupWindow item={item} /> : <Details item={item} />}
+        {compact ? <PickupWindow item={item} /> : <Details item={item} ownClaim />}
       </article>
     )
   })
@@ -146,7 +146,7 @@ export function Discover({ matches, org, service, refresh, offline, demo }: {
   return (
     <>
       <p className="ngo-explainer">
-        Straight-line distance from your NGO{org.serviceArea !== null ? `, within ${org.serviceArea} km` : ''}.
+        Approximate straight-line distance from your NGO{org.serviceArea !== null ? `, within ${org.serviceArea} km` : ''}.
         {' '}Only open offers with time left for pickup are shown.{' '}
         {org.capacity !== null ? `Up to ${org.capacity} servings per pickup. Check kilograms and packets separately.` : 'Check the quantity against your capacity.'}
       </p>

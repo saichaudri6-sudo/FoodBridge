@@ -57,7 +57,7 @@ Registration excludes uid and verified. ListingInput excludes identity, restaura
 
 ## Phase 4B — NGO workflow
 
-The lazy NGO routes use the shared workspace and existing role guard. The signed-in NGO profile comes from SessionService.getUserProfile(). No NGO route provides a development login. The landing page, restaurant feature and auth implementation are independent of the NGO view code.
+The lazy NGO routes use the shared workspace and existing role guard. The signed-in NGO profile comes from the validated SessionLayout outlet. See [auth setup and adapter handoff](docs/auth-integration.md) for the auth-only dependency, read-only restaurant profile and pending listing services. No NGO route provides a development login. The landing page, restaurant feature and auth implementation are independent of the NGO view code.
 
 - Member 2 should supply the session-scoped ListingService in src/pages/ngo/adapter.ts. Set live to the compatible implementation. The UI calls getAvailableListings(), getClaimedListings() and claimFoodListing(id) with the agreed signatures. Leave live null until ready. Production shows an unavailable state when disconnected.
 - getClaimedListings() must return the current NGO's claimed AND picked_up listings with claimedBy preserved and one record per ID. Only picked_up entries contribute to totals. Units stay separate. Completion history is sorted by pickup window end because the contract has no collection timestamp. Restaurant confirmation remains authoritative.
