@@ -18,7 +18,7 @@ Use React 19, TypeScript, Vite 8, React Router 7 and Tailwind 4 via the Vite plu
 
 | Owner | Files and responsibilities |
 | --- | --- |
-| 1 | src/main.tsx, App.tsx, layouts, pages/Directory.tsx, pages/auth, components/ui, components/shared, styles, shared hooks and utils, build configuration, shared docs, landing page, integration and deployment |
+| 1 | src/main.tsx, App.tsx, layouts, pages/Landing.tsx, pages/KineticHero.tsx, pages/auth, components/ui, components/shared, styles, shared hooks and utils, build configuration, shared docs, landing page, integration and deployment |
 | 2 | src/services, Firebase configuration and rules, auth state, transactions, matching and Gemini. Review shared types with Member 1 |
 | 3 | src/pages/restaurant including routes.tsx, dashboard, creation, management and history |
 | 4 | src/pages/ngo including routes.tsx, dashboard, discovery, filters, claims and collection tracking |
@@ -63,7 +63,13 @@ Member 2 must enforce authentication, role, ownership, field allowlists and vali
 
 ## Design
 
-Use src/styles/theme.css tokens for forest, ivory, herb, surfaces, borders, sans typography, gutters, panel corners, shadows and transitions. Use responsive spacing, semantic landmarks, visible keyboard focus, 44px targets and motion-safe utilities. Check light and dark contrast. Keep shared UI small.
+Phase 2 replaces the directory at / with the landing page. Registration links can pass ?role=restaurant or ?role=ngo as a form preference only. Registration remains a placeholder.
+
+Use src/styles/theme.css for semantic variables and Tailwind aliases. Light mode uses Alabaster #F6F7F4, Forest Pine #122620, Vibrant Moss #2A7B5C, Sunlit Ochre #E8A838 and Sage Mist #E2ECE7. The landing page transitions between light and dark sections as the reader scrolls. There is no manual theme switch. Preserve forest, ivory, herb, line, surface, gutter, panel radius and panel shadow aliases.
+
+Use locally bundled Inter Tight 900 for uppercase display headlines, Inter 400/600 for body and controls and IBM Plex Mono 500 for short labels. Align to twelve columns on desktop. Use square corners, visible rules, ample whitespace and restrained accents. Landing.tsx shares page scroll with EditorialSequence.tsx. Its overlapping section ranges drive the workflow, network, impact, registration and footer. KineticHero.tsx also follows the workflow entrance. Keep motion on the landing page and preserve native scrolling, the mobile simplifications and the static reduced-motion layout. Use ordinary scrolling and readable form sizes in dashboards.
+
+Import Button, Input, Select, Textarea, StatusBadge, SectionLabel, GridContainer and Divider from src/components/ui. Pair native fields with visible labels and associated instructions or errors. Button defaults to type button. Use type submit explicitly. Keep focus visible and targets at least 44px tall. Check light and dark sections, keyboard navigation, small screens and reduced motion.
 
 ## Collaboration and definition of done
 
