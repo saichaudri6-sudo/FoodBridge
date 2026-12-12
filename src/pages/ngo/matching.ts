@@ -1,3 +1,5 @@
+import { deadline, validQuantity } from '../../utils/listingValidation.ts'
+export { deadline }
 import type { FoodListing, UserProfile } from '../../types/contracts'
 
 type Coordinates = Pick<UserProfile, 'latitude' | 'longitude'>
@@ -27,17 +29,13 @@ export function distanceKm(a: Coordinates, b: Coordinates) {
   return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, h)))
 }
 
-export function deadline(item: FoodListing) {
-  return Math.min(Date.parse(item.pickupEnd), Date.parse(item.bestBefore))
-}
-
 export function eligible(items: FoodListing[], org: Organisation, now: number): Match[] {
   const matches: Match[] = []
   for (const item of items) {
     if (item.status !== 'available' || item.claimedBy !== null || item.claimedAt !== null) continue
-    if (!Number.isFinite(item.quantity) || item.quantity <= 0) continue
+    if (!validQuantity(item.quantity, item.quantityUnit)) continue
     const start = Date.parse(item.pickupStart)
-    if (!(Date.parse(item.preparedAt) <= start && Math.max(start, now) < deadline(item))) continue
+    if (!(Date.parse(item.preparedAt) <= Math.min(start, now) && Math.max(start, now) < deadline(item))) continue
     const km = distanceKm(org, item)
     if (km === null || (org.serviceArea !== null && !(km <= org.serviceArea))) continue
     if (item.quantityUnit === 'servings' && org.capacity !== null && !(item.quantity <= org.capacity)) continue

@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, HandHeart, Utensils } from 'lucide-react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Button, Input, SectionLabel } from '../../components/ui'
@@ -10,8 +10,27 @@ const PhoneField = lazy(() => import('./PhoneField'))
 
 type Role = UserProfile['role']
 
+// Display only known public messages. Never echo raw SDK errors or account identifiers.
+function accountError(failure: unknown, fallback: string) {
+  if (!(failure instanceof Error)) return fallback
+  switch (failure.message) {
+    case 'Permission denied while accessing your user profile.':
+      return 'Profile access was denied. Ask the FoodBridge team to check database permissions.'
+    case 'Network error while contacting authentication service.':
+      return 'Unable to reach sign-in services. Check your connection and try again.'
+    case 'Invalid email or password.':
+    case 'Too many attempts. Please wait a moment and try again.':
+    case 'Password is too weak. Choose a stronger password.':
+    case 'Database service is temporarily unavailable. Please try again.':
+      return failure.message
+    default:
+      return fallback
+  }
+}
+
 function AccountForm({ role }: { role?: Role }) {
   const { service } = useSession()
+  const [address, setAddress] = useState('')
   const [location, setLocation] = useState<Point | null>(null)
   const [show, setShow] = useState(false)
   const [pending, setPending] = useState(false)
@@ -51,9 +70,10 @@ function AccountForm({ role }: { role?: Role }) {
         await service.loginUser(email, password)
       }
       // Only the observed session and matching profile can authorize a redirect.
-    } catch {
+    } catch (failure) {
       setPending(false)
-      setError(role ? 'Registration failed. Check your details and try again.' : 'Unable to sign in. Check your email and password and try again.')
+      const fallback = role ? 'Registration failed. Check your details and try again.' : 'Unable to sign in. Check your email and password and try again.'
+      setError(accountError(failure, fallback))
     }
   }
 
@@ -82,9 +102,12 @@ function AccountForm({ role }: { role?: Role }) {
         </div>
         {role && <>
           <label className="wide">{role === 'restaurant' ? 'Pickup address' : 'Organization address'}
-            <Input name="address" autoComplete="street-address" required pattern=".*\S.*" />
+            <Input name="address" value={address} onChange={event => {
+              setAddress(event.target.value)
+              setLocation(null)
+            }} autoComplete="street-address" required pattern=".*\S.*" />
           </label>
-          <LocationField value={location} onChange={point => { setLocation(point); setError('') }} />
+          <LocationField key={address} value={location} onChange={point => { setLocation(point); setError('') }} />
           {role === 'ngo' && <>
             <label>Capacity (servings per pickup)<Input type="number" name="capacity" min="1" required /></label>
             <label>Service radius (km)<Input type="number" name="serviceArea" min="0.01" step="any" required /></label>

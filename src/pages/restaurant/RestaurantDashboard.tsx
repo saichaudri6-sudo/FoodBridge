@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, PackageCheck, Plus, AlertCircle } from 'lucide-react'
-import type { FoodListing, UserProfile } from '../../types/contracts'
+import type { FoodListing } from '../../types/contracts'
 import { Button, SectionLabel, StatusBadge } from '../../components/ui'
-import { restaurantMockApi } from './mockRestaurantService'
+import { useListingDeadlines } from './useListingDeadlines'
+import { useRestaurant } from './adapter'
 
 function formatTimeRange(startIso: string, endIso: string) {
   const fmt = new Intl.DateTimeFormat('en-IN', {
@@ -16,8 +17,9 @@ function formatTimeRange(startIso: string, endIso: string) {
 }
 
 export function RestaurantDashboard() {
-  const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [listings, setListings] = useState<FoodListing[]>([])
+  const { service, profile } = useRestaurant()
+  const [snapshot, setListings] = useState<FoodListing[]>([])
+  const listings = useListingDeadlines(snapshot)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -25,14 +27,10 @@ export function RestaurantDashboard() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([
-      restaurantMockApi.getProfile(),
-      restaurantMockApi.getRestaurantListings(),
-    ])
-      .then(([prof, items]) => {
+    service.getRestaurantListings()
+      .then(items => {
         if (cancelled) return
-        setProfile(prof)
-        setListings(items)
+        setListings(items.filter(item => item.restaurantId === profile.uid))
         setError(null)
       })
       .catch((err: unknown) => {
@@ -45,14 +43,14 @@ export function RestaurantDashboard() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [service, profile.uid])
 
   async function handleConfirmPickup(id: string) {
     setBusyId(id)
     setFeedback(null)
     setError(null)
     try {
-      const updated = await restaurantMockApi.markAsPickedUp(id)
+      const updated = await service.markAsPickedUp(id)
       setListings((prev) => prev.map((item) => (item.id === id ? updated : item)))
       setFeedback(`Confirmed pickup for "${updated.foodName}". Impact totals updated.`)
     } catch (err) {

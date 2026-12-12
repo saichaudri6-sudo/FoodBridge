@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { Plus, AlertCircle, CheckCircle2, Edit3, PackageCheck, XCircle } from 'lucide-react'
 import type { FoodListing } from '../../types/contracts'
 import { Button, Input, SectionLabel, Select, StatusBadge, Textarea } from '../../components/ui'
-import { restaurantMockApi } from './mockRestaurantService'
+import { useListingDeadlines } from './useListingDeadlines'
+import { useRestaurant } from './adapter'
+import { validateListing } from '../../utils/listingValidation'
 
 const STATUS_FILTERS: Array<'all' | FoodListing['status']> = [
   'all',
@@ -21,7 +23,9 @@ function toLocalInputValue(iso: string) {
 }
 
 export function DonationsHistoryPage() {
-  const [listings, setListings] = useState<FoodListing[]>([])
+  const { service, profile } = useRestaurant()
+  const [snapshot, setListings] = useState<FoodListing[]>([])
+  const listings = useListingDeadlines(snapshot)
   const [filter, setFilter] = useState<'all' | FoodListing['status']>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -39,11 +43,11 @@ export function DonationsHistoryPage() {
 
   useEffect(() => {
     let cancelled = false
-    restaurantMockApi
+    service
       .getRestaurantListings()
       .then((items) => {
         if (cancelled) return
-        setListings(items)
+        setListings(items.filter(item => item.restaurantId === profile.uid))
         setError(null)
       })
       .catch((err: unknown) => {
@@ -56,7 +60,7 @@ export function DonationsHistoryPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [service, profile.uid])
 
   function startEditing(item: FoodListing) {
     setEditingId(item.id)
@@ -81,22 +85,18 @@ export function DonationsHistoryPage() {
       setError('Food name and description cannot be empty.')
       return
     }
-    if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
-      setError('Quantity must be greater than 0.')
-      return
-    }
-    if (new Date(item.pickupStart).getTime() >= endDate.getTime()) {
-      setError('Pickup End must remain after Pickup Start.')
-      return
-    }
-    if (endDate.getTime() > expiryDate.getTime()) {
-      setError('Best Before must be at or after Pickup End.')
+    const issue = validateListing({
+      ...item, quantity: parsedQty, quantityUnit: editQuantityUnit,
+      pickupEnd: editPickupEnd, bestBefore: editBestBefore,
+    })
+    if (issue) {
+      setError(issue)
       return
     }
 
     setBusyId(item.id)
     try {
-      const updated = await restaurantMockApi.updateFoodListing(item.id, {
+      const updated = await service.updateFoodListing(item.id, {
         foodName: editFoodName.trim(),
         description: editDescription.trim(),
         quantity: parsedQty,
@@ -122,7 +122,7 @@ export function DonationsHistoryPage() {
     setError(null)
     setFeedback(null)
     try {
-      const updated = await restaurantMockApi.cancelFoodListing(item.id)
+      const updated = await service.cancelFoodListing(item.id)
       setListings((prev) => prev.map((l) => (l.id === item.id ? updated : l)))
       if (editingId === item.id) setEditingId(null)
       setFeedback(`Cancelled "${updated.foodName}".`)
@@ -138,7 +138,7 @@ export function DonationsHistoryPage() {
     setError(null)
     setFeedback(null)
     try {
-      const updated = await restaurantMockApi.markAsPickedUp(item.id)
+      const updated = await service.markAsPickedUp(item.id)
       setListings((prev) => prev.map((l) => (l.id === item.id ? updated : l)))
       setFeedback(`Confirmed collection for "${updated.foodName}".`)
     } catch (err) {
@@ -198,7 +198,7 @@ export function DonationsHistoryPage() {
         <div className="rest-history">
           <p className="meta py-3" role="status">{filtered.length} {filtered.length === 1 ? 'donation' : 'donations'}</p>
           {filtered.map((item) => {
-            const isEditing = editingId === item.id
+            const isEditing = editingId === item.id && item.status === 'available'
 
             return (
               <article key={item.id} className="rest-row" data-status={item.status}>
@@ -228,8 +228,8 @@ export function DonationsHistoryPage() {
                           <Input
                             id={`edit-qty-${item.id}`}
                             type="number"
-                            min="1"
-                            step="any"
+                            min={editQuantityUnit === 'kg' ? 0 : 1}
+                            step={editQuantityUnit === 'kg' ? 'any' : 1}
                             value={editQuantity}
                             onChange={(e) => setEditQuantity(e.target.value)}
                             className="mt-1 w-full"
