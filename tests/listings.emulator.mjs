@@ -90,7 +90,7 @@ test('emulator donation lifecycle', async t => {
     await denied(getDocFromServer(a.ref(row.id, 'privatePickups')))
     await owner.service.cancelFoodListing(row.id)
   })
-  await t.test('profile creation rejects impersonation, extra fields and self-verification', async () => {
+  await t.test('profile creation rejects impersonation, extra fields and self-verification', async t => {
     const { key, db, auth } = emulator(t)
     const email = key + '@example.test'
     const { user } = await createUserWithEmailAndPassword(auth, email, crypto.randomUUID())
@@ -98,10 +98,27 @@ test('emulator donation lifecycle', async t => {
     await denied(setDoc(doc(db, 'users', key), { ...data, uid: key }))
     const ref = doc(db, 'users', user.uid)
     for (const patch of [{ uid: a.uid }, { email: 'wrong@example.test' }, { verified: true },
+      { verified: 0 }, { capacity: 0 },
       { role: 'admin' }, { extra: true }, { capacity: 1.5 }, { serviceArea: 0 }]) {
       await denied(setDoc(ref, { ...data, ...patch }))
     }
-    await setDoc(ref, data)
+    for (const field of ['name', 'address']) {
+      await t.test('profile creation rejects whitespace-only ' + field, async () => {
+        for (const value of ['   ', '\t', ' \t ']) {
+          await denied(setDoc(ref, { ...data, [field]: value }))
+        }
+      })
+    }
+    await setDoc(ref, { ...data, capacity: 1, serviceArea: 0.01 })
+  })
+  await t.test('registered users cannot read, list or write unrelated collections', async () => {
+    for (const { db, uid } of [owner, a]) {
+      const unrelated = collection(db, 'unrelated')
+      const ref = doc(unrelated, uid)
+      await denied(getDocFromServer(ref))
+      await denied(getDocsFromServer(unrelated))
+      await denied(setDoc(ref, { uid }))
+    }
   })
   const service = owner.service
   await t.test('validation', async () => {
