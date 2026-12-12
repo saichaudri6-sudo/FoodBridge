@@ -84,7 +84,7 @@ export function RestaurantDashboard() {
   )
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-stack">
       {error && (
         <div role="alert" className="flex items-center gap-2 border border-red-700 bg-red-50 p-4 text-sm text-red-900">
           <AlertCircle className="h-4 w-4 shrink-0" />
